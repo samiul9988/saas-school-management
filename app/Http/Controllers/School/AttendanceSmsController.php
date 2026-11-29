@@ -37,8 +37,12 @@ class AttendanceSmsController extends Controller
         }
 
         $defaultContent = SmsTemplate::defaultContentFor('attendance');
+        $defaultContentPresent = SmsTemplate::defaultContentFor('present') ?: $defaultContent;
+        $defaultContentAbsent = SmsTemplate::defaultContentFor('absent') ?: $defaultContent;
 
-        return view('school.sms-send.attendance', compact('sections', 'periods', 'records', 'summary', 'defaultContent'));
+        return view('school.sms-send.attendance', compact(
+            'sections', 'periods', 'records', 'summary', 'defaultContent', 'defaultContentPresent', 'defaultContentAbsent'
+        ));
     }
 
     public function store(Request $request, SmsSendingService $sendingService, SmsTemplateRenderer $renderer): RedirectResponse
@@ -67,7 +71,16 @@ class AttendanceSmsController extends Controller
                 continue;
             }
 
-            $message = $renderer->render($data['content'], [
+            // When sending to both present and absent students at once, each
+            // uses its own category's template (if configured) so wording can
+            // fully differ, not just the {{status}} tag; a single-status send
+            // always uses whatever is in the content box (pre-filled from
+            // that category's default, but editable).
+            $content = $data['target'] === 'both'
+                ? (SmsTemplate::defaultContentFor($record->status) ?: $data['content'])
+                : $data['content'];
+
+            $message = $renderer->render($content, [
                 'student_name' => $student->name,
                 'status' => $record->status,
                 'date' => $data['date'],
@@ -106,7 +119,10 @@ class AttendanceSmsController extends Controller
 
     private function attendanceRecords($date, int $sectionId, int $periodId): Collection
     {
-        return Attendance::where('date', $date)
+        // whereDate() (not where()) because the date cast serializes to a full
+        // datetime, so a plain string like "2026-11-29" from a validated POST
+        // field never equality-matches the stored "2026-11-29 00:00:00".
+        return Attendance::whereDate('date', $date)
             ->where('section_id', $sectionId)
             ->where('period_id', $periodId)
             ->with('student')

@@ -86,4 +86,34 @@ class SmsTemplateTest extends TestCase
 
         $this->actingAs($admin)->get(route('school.sms-templates.index'))->assertOk();
     }
+
+    public function test_template_settings_category_picker_offers_present_and_absent(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+
+        $response = $this->actingAs($admin)->get(route('school.sms-templates.index'));
+
+        $response->assertOk()->assertSee('<option value="present">', false)->assertSee('<option value="absent">', false);
+    }
+
+    public function test_present_and_absent_templates_can_be_saved_as_their_own_category(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+
+        $this->actingAs($admin)->post(route('school.sms-templates.store'), [
+            'category' => 'present',
+            'title' => 'Present template',
+            'content' => 'Your child was present today.',
+            'is_default' => '1',
+        ]);
+        $this->actingAs($admin)->post(route('school.sms-templates.store'), [
+            'category' => 'absent',
+            'title' => 'Absent template',
+            'content' => 'Your child was absent today.',
+            'is_default' => '1',
+        ]);
+
+        $this->assertSame('Your child was present today.', SmsTemplate::defaultContentFor('present'));
+        $this->assertSame('Your child was absent today.', SmsTemplate::defaultContentFor('absent'));
+    }
 }

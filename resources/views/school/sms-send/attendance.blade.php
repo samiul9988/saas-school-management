@@ -103,9 +103,9 @@
                     <div>
                         <x-input-label value="Select SMS For" />
                         <div class="mt-1 flex gap-6">
-                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="target" value="both" checked> Both</label>
-                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="target" value="present"> Present</label>
-                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="target" value="absent"> Absent</label>
+                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="target" value="both" checked onchange="window.attendanceSmsFillContent('both')"> Both</label>
+                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="target" value="present" onchange="window.attendanceSmsFillContent('present')"> Present</label>
+                            <label class="flex items-center gap-2 text-sm"><input type="radio" name="target" value="absent" onchange="window.attendanceSmsFillContent('absent')"> Absent</label>
                         </div>
                     </div>
                     <div>
@@ -117,6 +117,23 @@
                         <x-primary-button>Send SMS</x-primary-button>
                     </div>
                 </div>
+
+                <script>
+                    (function () {
+                        var defaults = {
+                            both: {!! json_encode($defaultContent) !!},
+                            present: {!! json_encode($defaultContentPresent) !!},
+                            absent: {!! json_encode($defaultContentAbsent) !!}
+                        };
+
+                        window.attendanceSmsFillContent = function (target) {
+                            var content = document.getElementById('content');
+                            if (content && defaults[target]) {
+                                content.value = defaults[target];
+                            }
+                        };
+                    })();
+                </script>
             </form>
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">

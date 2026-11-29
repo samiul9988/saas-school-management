@@ -9,7 +9,7 @@ class SmsTemplate extends Model
 {
     use BelongsToSchool;
 
-    public const CATEGORIES = ['guardian', 'hr', 'result', 'due_fee', 'attendance', 'birthday', 'dynamic', 'admission'];
+    public const CATEGORIES = ['guardian', 'hr', 'result', 'due_fee', 'attendance', 'birthday', 'dynamic', 'admission', 'present', 'absent'];
 
     protected $fillable = ['school_id', 'category', 'title', 'content', 'is_default'];
 
