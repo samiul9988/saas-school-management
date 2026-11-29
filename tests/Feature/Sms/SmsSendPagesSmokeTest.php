@@ -67,6 +67,19 @@ class SmsSendPagesSmokeTest extends TestCase
         $this->actingAs($admin)->get(route('school.sms-send.attendance.index'))->assertOk();
     }
 
+    public function test_attendance_sms_section_dropdown_shows_class_name_when_the_same_section_name_is_assigned_to_several_classes(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $classSix = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Six']);
+        $classSeven = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Seven']);
+        Section::create(['school_id' => $admin->school_id, 'school_class_id' => $classSix->id, 'name' => 'B']);
+        Section::create(['school_id' => $admin->school_id, 'school_class_id' => $classSeven->id, 'name' => 'B']);
+
+        $response = $this->actingAs($admin)->get(route('school.sms-send.attendance.index'));
+
+        $response->assertOk()->assertSee('Six - B')->assertSee('Seven - B');
+    }
+
     public function test_birthday_sms_page_renders_and_matches_today(): void
     {
         $admin = $this->makeSchoolAdmin();

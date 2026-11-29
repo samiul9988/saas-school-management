@@ -20,7 +20,7 @@ class AttendanceSmsController extends Controller
 {
     public function index(Request $request): View
     {
-        $sections = Section::orderBy('name')->get();
+        $sections = Section::with('schoolClass')->orderBy('name')->get();
         $periods = Period::orderBy('serial')->get();
         $records = collect();
         $summary = ['total' => 0, 'present' => 0, 'absent' => 0];

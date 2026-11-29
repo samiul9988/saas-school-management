@@ -23,7 +23,7 @@
                         <select id="section_id" name="section_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required>
                             <option value="">-- Select --</option>
                             @foreach ($sections as $section)
-                                <option value="{{ $section->id }}" @selected(request('section_id') == $section->id)>{{ $section->name }}</option>
+                                <option value="{{ $section->id }}" @selected(request('section_id') == $section->id)>{{ $section->schoolClass?->name }} - {{ $section->name }}</option>
                             @endforeach
                         </select>
                     </div>
