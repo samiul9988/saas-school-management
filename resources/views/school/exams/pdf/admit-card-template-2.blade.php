@@ -6,7 +6,7 @@
         @page { margin: 5mm 8mm; }
         body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; background: #fff; }
         .card { border: 2px solid #b4802f; padding: 2px; margin-bottom: 3mm; page-break-inside: avoid; }
-        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 100mm; box-sizing: border-box; }
+        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 68mm; box-sizing: border-box; }
 
         .logo { position: absolute; top: 4mm; left: 4mm; width: 17mm; height: 17mm; border-radius: 50%; overflow: hidden; border: 1px solid #b4802f; background: #fff; }
         .logo img { width: 100%; height: 100%; object-fit: cover; }
