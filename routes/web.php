@@ -390,6 +390,9 @@ Route::middleware(['auth', 'verified', 'school_context', 'module_permission'])
         Route::get('/exams-settings', [ExamSettingsController::class, 'index'])->name('exams.settings');
         Route::post('/exam-short-codes', [ExamShortCodeController::class, 'store'])->name('exam-short-codes.store');
         Route::delete('/exam-short-codes/{examShortCode}', [ExamShortCodeController::class, 'destroy'])->name('exam-short-codes.destroy');
+        Route::post('/exam-short-codes/class-setup', [ExamShortCodeController::class, 'classSetup'])->name('exam-short-codes.class-setup');
+        Route::put('/exam-short-code-assignments/{examShortCodeAssignment}', [ExamShortCodeController::class, 'updateAssignment'])->name('exam-short-code-assignments.update');
+        Route::delete('/exam-short-code-assignments/{examShortCodeAssignment}', [ExamShortCodeController::class, 'destroyAssignment'])->name('exam-short-code-assignments.destroy');
 
         Route::get('/exams-admit-instruction', [AdmitInstructionController::class, 'index'])->name('exams.admit-instruction');
         Route::post('/exams-admit-instruction', [AdmitInstructionController::class, 'store'])->name('exams.admit-instruction.store');
