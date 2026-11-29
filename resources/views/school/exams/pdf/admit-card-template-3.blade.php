@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <style>
         @page { margin: 5mm 8mm; }
-        body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; background: #1f2937; }
-        .card { border: 2px solid #b4802f; padding: 2px; margin-bottom: 3mm; }
-        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 76mm; box-sizing: border-box; }
+        body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; background: #fff; }
+        .card { border: 2px solid #b4802f; padding: 2px; margin-bottom: 3mm; page-break-inside: avoid; }
+        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 68mm; box-sizing: border-box; }
 
         .logo { position: absolute; top: 4mm; left: 4mm; width: 17mm; height: 17mm; border-radius: 50%; overflow: hidden; border: 1px solid #b4802f; background: #fff; }
         .logo img { width: 100%; height: 100%; object-fit: cover; }
@@ -29,19 +29,23 @@
         table.fields td { padding: 2px 4px; font-size: 8.5px; vertical-align: top; }
         table.fields .label { color: #333; width: 78px; white-space: nowrap; }
 
-        .notes-box { border: 1px solid #b4802f; margin-top: 6px; padding: 3px 6px; font-size: 8.5px; width: 60%; min-height: 20px; }
+        .notes-box { margin-top: 6px; padding: 3px 6px; font-size: 8.5px; width: 60%; min-height: 20px; }
         .notes-box .label { width: 78px; display: inline-block; vertical-align: top; }
 
-        .sign-row { position: absolute; left: 4mm; right: 4mm; bottom: 4mm; text-align: right; }
-        .sign-row .sign-slot { display: inline-block; width: 29%; margin-left: 5%; text-align: center; }
-        .sign-row .line { display: inline-block; width: 100%; border-top: 1px solid #333; padding-top: 2px; font-size: 8px; color: #333; text-align: center; font-weight: bold; }
+        table.layout { width: 100%; height: 100%; border-collapse: collapse; }
+        table.layout .top-cell { vertical-align: top; }
+        table.layout .bottom-cell { vertical-align: bottom; }
+
+        table.sign-table { width: 100%; border-collapse: collapse; }
+        table.sign-table td { text-align: center; vertical-align: bottom; }
+        table.sign-table .spacer { width: 42%; }
+        table.sign-table .slot { width: 29%; }
+        .sign-table .line { display: inline-block; width: 100px; border-top: 1px solid #333; padding-top: 2px; font-size: 8px; color: #333; text-align: center; font-weight: bold; }
     </style>
 </head>
 <body>
-    @foreach ($students->chunk(3) as $group)
-        <div @if (! $loop->last) style="page-break-after: always;" @endif>
-            @foreach ($group as $student)
-                <div class="card">
+    @foreach ($students as $student)
+        <div class="card">
                     <div class="inner">
                         <div class="logo">
                             @if ($school->logo)
@@ -57,56 +61,66 @@
 
                         <div class="qr-box"><img src="{{ $qrCodes[$student->id] ?? '' }}"></div>
 
-                        <div class="header">
-                            <h2>{{ strtoupper($school->name) }}</h2>
-                            <div class="addr">{{ $school->address }}</div>
-                        </div>
+                        <table class="layout">
+                            <tr>
+                                <td class="top-cell">
+                                    <div class="header">
+                                        <h2>{{ strtoupper($school->name) }}</h2>
+                                        <div class="addr">{{ $school->address }}</div>
+                                    </div>
 
-                        <div class="badge-wrap"><span class="badge">ADMIT CARD</span></div>
-                        <div class="exam-title">{{ $exam->name }}@if ($exam->academicYear)-{{ $exam->academicYear->name }}@endif</div>
+                                    <div class="badge-wrap"><span class="badge">ADMIT CARD</span></div>
+                                    <div class="exam-title">{{ $exam->name }}@if ($exam->academicYear)-{{ $exam->academicYear->name }}@endif</div>
 
-                        <table class="fields">
-                            <tr>
-                                <td class="label">Student Name</td><td>: {{ $student->name }}</td>
-                                <td class="label">Class</td><td>: {{ $section->schoolClass?->name }}</td>
+                                    <table class="fields">
+                                        <tr>
+                                            <td class="label">Student Name</td><td>: {{ $student->name }}</td>
+                                            <td class="label">Class</td><td>: {{ $section->schoolClass?->name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="label">Student ID</td><td>: {{ $student->admission_number ?: $student->id }}</td>
+                                            <td class="label">Section</td><td>: {{ $section->name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="label">Father's Name</td><td>: {{ $student->father_name ?: 'N/A' }}</td>
+                                            <td class="label">Roll</td><td>: {{ $student->roll }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="label">Mother's Name</td><td>: {{ $student->mother_name ?: 'N/A' }}</td>
+                                            <td class="label">Group</td><td>: {{ $student->group_name ?: 'N/A' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="label">Date of Birth</td><td>: {{ $student->date_of_birth?->format('d M, Y') ?: 'N/A' }}</td>
+                                            <td class="label">Reg. No.</td><td>: {{ $student->admission_number ?: 'N/A' }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="label">Mobile No.</td><td>: {{ $student->guardian_phone ?: 'N/A' }}</td>
+                                            <td class="label">Year</td><td>: {{ $exam->academicYear?->name ?? $exam->starts_on?->format('Y') ?? now()->year }}</td>
+                                        </tr>
+                                    </table>
+
+                                    <div class="notes-box">
+                                        <span class="label">Notes</span>: {{ $instruction && $instruction->lines() ? implode(', ', $instruction->lines()) : 'N/A' }}
+                                    </div>
+                                </td>
                             </tr>
                             <tr>
-                                <td class="label">Student ID</td><td>: {{ $student->admission_number ?: $student->id }}</td>
-                                <td class="label">Section</td><td>: {{ $section->name }}</td>
-                            </tr>
-                            <tr>
-                                <td class="label">Father's Name</td><td>: {{ $student->father_name ?: 'N/A' }}</td>
-                                <td class="label">Roll</td><td>: {{ $student->roll }}</td>
-                            </tr>
-                            <tr>
-                                <td class="label">Mother's Name</td><td>: {{ $student->mother_name ?: 'N/A' }}</td>
-                                <td class="label">Group</td><td>: {{ $student->group_name ?: 'N/A' }}</td>
-                            </tr>
-                            <tr>
-                                <td class="label">Date of Birth</td><td>: {{ $student->date_of_birth?->format('d M, Y') ?: 'N/A' }}</td>
-                                <td class="label">Reg. No.</td><td>: {{ $student->admission_number ?: 'N/A' }}</td>
-                            </tr>
-                            <tr>
-                                <td class="label">Mobile No.</td><td>: {{ $student->guardian_phone ?: 'N/A' }}</td>
-                                <td class="label">Year</td><td>: {{ $exam->academicYear?->name ?? $exam->starts_on?->format('Y') ?? now()->year }}</td>
+                                <td class="bottom-cell">
+                                    <table class="sign-table">
+                                        <tr>
+                                            <td class="spacer"></td>
+                                            <td class="slot">
+                                                @include('school.partials.signature-slot', ['position' => 'Admit Card Left', 'label' => 'Class Teacher'])
+                                            </td>
+                                            <td class="slot">
+                                                @include('school.partials.signature-slot', ['position' => 'Admit Card Right', 'label' => 'Head Teacher'])
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
                             </tr>
                         </table>
-
-                        <div class="notes-box">
-                            <span class="label">Notes</span>: {{ $instruction && $instruction->lines() ? implode(', ', $instruction->lines()) : 'N/A' }}
-                        </div>
-
-                        <div class="sign-row">
-                            <div class="sign-slot">
-                                @include('school.partials.signature-slot', ['position' => 'Admit Card Left', 'label' => 'Class Teacher'])
-                            </div>
-                            <div class="sign-slot">
-                                @include('school.partials.signature-slot', ['position' => 'Admit Card Right', 'label' => 'Head Teacher'])
-                            </div>
-                        </div>
                     </div>
-                </div>
-            @endforeach
         </div>
     @endforeach
 </body>
