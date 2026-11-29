@@ -8,12 +8,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Adapter for the BulkSMSBD gateway (https://bulksmsbd.net).
- *
- * NOTE: the exact endpoint names and parameters below (`api/smsapi`, `api/getBalanceApi`,
- * `api_key`/`senderid`/`number`/`message`) are reconstructed from BulkSMSBD's public
- * WordPress/Laravel integrations rather than official documentation. Confirm these against
- * the account dashboard before relying on this in production.
+ * Adapter for the BulkSMSBD gateway (https://bulksmsbd.net), per its
+ * account dashboard's Developers > API documentation.
  */
 class BulkSmsBdGateway implements SmsGatewayAdapterInterface
 {
@@ -28,6 +24,7 @@ class BulkSmsBdGateway implements SmsGatewayAdapterInterface
         try {
             $response = Http::timeout(10)->get($this->baseUrl().'/api/smsapi', [
                 'api_key' => $this->settings->api_key,
+                'type' => 'text',
                 'senderid' => $this->settings->sender_id,
                 'number' => $to,
                 'message' => $message,
