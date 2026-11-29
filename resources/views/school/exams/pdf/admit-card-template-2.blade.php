@@ -3,10 +3,10 @@
 <head>
     <meta charset="utf-8">
     <style>
-        @page { margin: 8mm 10mm; }
-        body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; }
-        .card { border: 3px solid #1f2937; padding: 2mm; margin-bottom: 4mm; background: #1f2937; }
-        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; min-height: 70mm; }
+        @page { margin: 5mm 8mm; }
+        body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; background: #1f2937; }
+        .card { border: 2px solid #b4802f; padding: 2px; margin-bottom: 3mm; }
+        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 76mm; box-sizing: border-box; }
 
         .logo { position: absolute; top: 4mm; left: 4mm; width: 17mm; height: 17mm; border-radius: 50%; overflow: hidden; border: 1px solid #b4802f; background: #fff; }
         .logo img { width: 100%; height: 100%; object-fit: cover; }
@@ -29,11 +29,12 @@
         table.fields td { padding: 2px 4px; font-size: 8.5px; vertical-align: top; }
         table.fields .label { color: #333; width: 78px; white-space: nowrap; }
 
-        table.sign-table { width: 100%; margin-top: 10mm; border-collapse: collapse; }
-        table.sign-table td { text-align: center; vertical-align: bottom; }
-        table.sign-table .spacer { width: 42%; }
-        table.sign-table .slot { width: 29%; }
-        .sign-table .line { display: inline-block; width: 100px; border-top: 1px solid #333; padding-top: 2px; font-size: 8px; color: #333; text-align: center; font-weight: bold; }
+        .notes-box { border: 1px solid #b4802f; margin-top: 6px; padding: 3px 6px; font-size: 8.5px; width: 60%; min-height: 20px; }
+        .notes-box .label { width: 78px; display: inline-block; vertical-align: top; }
+
+        .sign-row { position: absolute; left: 4mm; right: 4mm; bottom: 4mm; text-align: right; }
+        .sign-row .sign-slot { display: inline-block; width: 29%; margin-left: 5%; text-align: center; }
+        .sign-row .line { display: inline-block; width: 100%; border-top: 1px solid #333; padding-top: 2px; font-size: 8px; color: #333; text-align: center; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -91,17 +92,18 @@
                             </tr>
                         </table>
 
-                        <table class="sign-table">
-                            <tr>
-                                <td class="spacer"></td>
-                                <td class="slot">
-                                    @include('school.partials.signature-slot', ['position' => 'Admit Card Left', 'label' => 'Class Teacher'])
-                                </td>
-                                <td class="slot">
-                                    @include('school.partials.signature-slot', ['position' => 'Admit Card Right', 'label' => 'Head Teacher'])
-                                </td>
-                            </tr>
-                        </table>
+                        <div class="notes-box">
+                            <span class="label">Notes</span>: {{ $instruction && $instruction->lines() ? implode(', ', $instruction->lines()) : 'N/A' }}
+                        </div>
+
+                        <div class="sign-row">
+                            <div class="sign-slot">
+                                @include('school.partials.signature-slot', ['position' => 'Admit Card Left', 'label' => 'Class Teacher'])
+                            </div>
+                            <div class="sign-slot">
+                                @include('school.partials.signature-slot', ['position' => 'Admit Card Right', 'label' => 'Head Teacher'])
+                            </div>
+                        </div>
                     </div>
                 </div>
             @endforeach
