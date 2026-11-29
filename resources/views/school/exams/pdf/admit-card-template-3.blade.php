@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <style>
         @page { margin: 5mm 8mm; }
-        body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; background: #fff; }
+        body { font-family: sans-serif; font-size: 10px; color: #1f2937; margin: 0; background: #fff; }
         .card { border: 2px solid #b4802f; padding: 2px; margin-bottom: 3mm; page-break-inside: avoid; }
-        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 68mm; box-sizing: border-box; }
+        .card .inner { border: 1px solid #b4802f; background: #fbf6e8; padding: 4mm; position: relative; height: 80mm; box-sizing: border-box; }
 
         .logo { position: absolute; top: 4mm; left: 4mm; width: 17mm; height: 17mm; border-radius: 50%; overflow: hidden; border: 1px solid #b4802f; background: #fff; }
         .logo img { width: 100%; height: 100%; object-fit: cover; }
@@ -18,18 +18,18 @@
         .qr-box img { width: 100%; height: 100%; }
 
         .header { text-align: center; padding: 0 22mm; }
-        .header h2 { margin: 0; font-size: 13px; font-weight: bold; }
-        .header .addr { font-size: 8.5px; color: #444; margin-top: 2px; }
+        .header h2 { margin: 0; font-size: 14px; font-weight: bold; }
+        .header .addr { font-size: 9.5px; color: #444; margin-top: 2px; }
 
-        .badge-wrap { text-align: center; margin-top: 6px; }
-        .badge { display: inline-block; background: #d9952f; color: #1f2937; font-weight: bold; padding: 3px 16px; border: 1px solid #1f2937; font-size: 10px; }
-        .exam-title { text-align: center; font-weight: bold; margin-top: 5px; font-size: 9.5px; }
+        .badge-wrap { text-align: center; margin-top: 8px; }
+        .badge { display: inline-block; background: #d9952f; color: #1f2937; font-weight: bold; padding: 4px 18px; border: 1px solid #1f2937; font-size: 11px; }
+        .exam-title { text-align: center; font-weight: bold; margin-top: 6px; font-size: 10.5px; }
 
-        table.fields { width: 100%; margin-top: 10px; border-collapse: collapse; }
-        table.fields td { padding: 2px 4px; font-size: 8.5px; vertical-align: top; }
-        table.fields .label { color: #333; width: 78px; white-space: nowrap; }
+        table.fields { width: 100%; margin-top: 14px; border-collapse: collapse; }
+        table.fields td { padding: 3px 4px; font-size: 9.5px; vertical-align: top; }
+        table.fields .label { color: #333; width: 82px; white-space: nowrap; }
 
-        .notes-box { margin-top: 6px; padding: 3px 6px; font-size: 8.5px; width: 60%; min-height: 20px; }
+        .notes-box { margin-top: 8px; padding: 3px 6px; font-size: 9.5px; width: 60%; min-height: 20px; }
         .notes-box .label { width: 78px; display: inline-block; vertical-align: top; }
 
         table.layout { width: 100%; height: 100%; border-collapse: collapse; }
