@@ -18,6 +18,7 @@
         .logo { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 1px solid #ccc; }
         .logo img { width: 100%; height: 100%; object-fit: cover; }
 
+        .head { text-align: center; }
         .head h3 { margin: 0; font-size: 11px; }
         .head .addr { font-size: 8px; color: #555; }
         .seat-badge { display: inline-block; border: 1px solid #333; padding: 1px 8px; font-weight: bold; font-size: 9px; margin-top: 2px; }
