@@ -38,6 +38,53 @@
                     </div>
                     <x-primary-button>Search</x-primary-button>
                 </form>
+
+                <script>
+                    (function () {
+                        var sectionSelect = document.getElementById('section_id');
+                        var periodSelect = document.getElementById('period_id');
+                        var placeholder = periodSelect.options.length ? periodSelect.options[0].cloneNode(true) : null;
+                        var urlTemplate = {!! json_encode(route('school.sms-send.attendance.periods', ['section' => '__ID__'])) !!};
+                        var selectedPeriod = {!! json_encode(request('period_id')) !!};
+
+                        function loadPeriods(preserve) {
+                            var sectionId = sectionSelect.value;
+
+                            if (! sectionId) {
+                                return;
+                            }
+
+                            fetch(urlTemplate.replace('__ID__', sectionId), { headers: { Accept: 'application/json' } })
+                                .then(function (response) { return response.json(); })
+                                .then(function (data) {
+                                    periodSelect.innerHTML = '';
+
+                                    if (placeholder) {
+                                        periodSelect.appendChild(placeholder.cloneNode(true));
+                                    }
+
+                                    (data.periods || []).forEach(function (period) {
+                                        var option = document.createElement('option');
+                                        option.value = period.id;
+                                        option.textContent = period.name;
+
+                                        if (preserve && String(period.id) === String(preserve)) {
+                                            option.selected = true;
+                                        }
+
+                                        periodSelect.appendChild(option);
+                                    });
+                                })
+                                .catch(function () {});
+                        }
+
+                        sectionSelect.addEventListener('change', function () { loadPeriods(null); });
+
+                        if (sectionSelect.value) {
+                            loadPeriods(selectedPeriod || null);
+                        }
+                    })();
+                </script>
             </div>
 
             <div class="grid grid-cols-3 gap-4">

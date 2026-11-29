@@ -5,11 +5,13 @@ namespace App\Http\Controllers\School;
 use App\Exceptions\Sms\SmsSendingException;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\AttendanceTimeConfig;
 use App\Models\Period;
 use App\Models\Section;
 use App\Models\SmsTemplate;
 use App\Services\Sms\SmsSendingService;
 use App\Services\Sms\SmsTemplateRenderer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -81,6 +83,25 @@ class AttendanceSmsController extends Controller
         }
 
         return redirect()->route('school.sms-send.attendance.index')->with('status', "Sent: {$sent}".($failed ? ", stopped early: {$failed}" : ''));
+    }
+
+    /**
+     * Periods configured (Attendance Settings > Time Config) for this section,
+     * so the dropdown only offers periods that actually apply to it. Falls back
+     * to every enabled period when the section has no time config yet.
+     */
+    public function periodsForSection(Section $section): JsonResponse
+    {
+        $periods = Period::whereIn('id', AttendanceTimeConfig::where('section_id', $section->id)->pluck('period_id'))
+            ->where('status', 'enable')
+            ->orderBy('serial')
+            ->get(['id', 'name']);
+
+        if ($periods->isEmpty()) {
+            $periods = Period::where('status', 'enable')->orderBy('serial')->get(['id', 'name']);
+        }
+
+        return response()->json(['periods' => $periods]);
     }
 
     private function attendanceRecords($date, int $sectionId, int $periodId): Collection

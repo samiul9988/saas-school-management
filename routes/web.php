@@ -451,6 +451,7 @@ Route::middleware(['auth', 'verified', 'school_context', 'module_permission'])
 
         Route::get('/sms-send/attendance', [AttendanceSmsController::class, 'index'])->name('sms-send.attendance.index');
         Route::post('/sms-send/attendance', [AttendanceSmsController::class, 'store'])->name('sms-send.attendance.store');
+        Route::get('/sms-send/attendance/sections/{section}/periods', [AttendanceSmsController::class, 'periodsForSection'])->name('sms-send.attendance.periods');
 
         Route::get('/sms-send/birthday', [BirthdaySmsController::class, 'index'])->name('sms-send.birthday.index');
         Route::post('/sms-send/birthday', [BirthdaySmsController::class, 'store'])->name('sms-send.birthday.store');
