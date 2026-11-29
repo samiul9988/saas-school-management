@@ -3,44 +3,44 @@
 <head>
     <meta charset="utf-8">
     <style>
-        @page { margin: 6mm; }
+        @page { margin: 5mm; }
         body { font-family: sans-serif; font-size: 11px; color: #1f2937; margin: 0; }
         .page { page-break-after: always; }
         .page:last-child { page-break-after: auto; }
 
         table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        table.grid td.cell { width: 50%; vertical-align: top; padding: 0 1% 6px 1%; }
+        table.grid td.cell { width: 50%; vertical-align: top; padding: 0 1% 4px 1%; }
 
-        .card { border: 1px dashed #666; padding: 6px 8px; }
+        .card { border: 1px dashed #666; padding: 4px 6px; }
 
         table.head-table { width: 100%; }
-        table.head-table .logo-cell { width: 42px; vertical-align: top; }
-        table.head-table .photo-cell { width: 46px; vertical-align: top; text-align: right; }
-        .logo { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 1px solid #ccc; }
+        table.head-table .logo-cell { width: 36px; vertical-align: top; }
+        table.head-table .photo-cell { width: 38px; vertical-align: top; text-align: right; }
+        .logo { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; border: 1px solid #ccc; }
         .logo img { width: 100%; height: 100%; object-fit: cover; }
 
-        .photo-box { display: inline-block; width: 40px; height: 48px; border: 1px solid #999; }
+        .photo-box { display: inline-block; width: 32px; height: 38px; border: 1px solid #999; }
         .photo-box img { width: 100%; height: 100%; object-fit: cover; }
 
         .head { text-align: center; }
-        .head h3 { margin: 0; font-size: 13px; }
-        .head .addr { font-size: 9.5px; color: #555; }
-        .seat-badge { display: inline-block; border: 1px solid #333; padding: 2px 10px; font-weight: bold; font-size: 10.5px; margin-top: 3px; }
-        .exam-title { font-weight: bold; font-size: 10px; margin-top: 2px; }
+        .head h3 { margin: 0; font-size: 11.5px; }
+        .head .addr { font-size: 8.5px; color: #555; }
+        .seat-badge { display: inline-block; border: 1px solid #333; padding: 1px 8px; font-weight: bold; font-size: 9.5px; margin-top: 2px; }
+        .exam-title { font-weight: bold; font-size: 9px; margin-top: 1px; }
 
-        table.body-table { width: 100%; margin-top: 6px; }
+        table.body-table { width: 100%; margin-top: 3px; }
         table.body-table .info-cell { width: 60%; vertical-align: top; }
         table.body-table .roll-cell { width: 38%; vertical-align: top; }
 
-        table.info td { padding: 1px 2px; font-size: 10px; }
-        table.info .label { color: #555; width: 62px; }
+        table.info td { padding: 0.5px 2px; font-size: 9px; }
+        table.info .label { color: #555; width: 58px; }
 
-        .roll-box { border: 3px solid #000; text-align: center; padding: 5px 0; }
-        .roll-box .roll-label { font-size: 10px; font-weight: bold; border-bottom: 2px solid #000; padding-bottom: 3px; margin-bottom: 3px; }
-        .roll-box .roll-no { font-size: 26px; font-weight: bold; }
+        .roll-box { border: 2.5px solid #000; text-align: center; padding: 3px 0; }
+        .roll-box .roll-label { font-size: 9px; font-weight: bold; border-bottom: 1.5px solid #000; padding-bottom: 2px; margin-bottom: 2px; }
+        .roll-box .roll-no { font-size: 20px; font-weight: bold; }
 
-        .footer-spacer { height: 6px; font-size: 1px; line-height: 1px;}
-        .footer { text-align: right; font-size: 9px; border-top: 1px dashed #999; padding-top: 3px; }
+        .footer-spacer { height: 4px; font-size: 1px; line-height: 1px;}
+        .footer { text-align: right; font-size: 8px; border-top: 1px dashed #999; padding-top: 2px; }
     </style>
 </head>
 <body>

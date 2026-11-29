@@ -21,20 +21,20 @@
         .header h2 { margin: 0; font-size: 18px; font-weight: bold; }
         .header .addr { font-size: 11.5px; color: #444; margin-top: 2px; }
 
-        .badge-wrap { text-align: center; margin-top: 8px; }
+        .badge-wrap { text-align: center; margin-top: 6px; }
         .badge { display: inline-block; background: #d9952f; color: #1f2937; font-weight: bold; padding: 5px 20px; border: 1px solid #1f2937; font-size: 14px; }
         .exam-title { text-align: center; font-weight: bold; margin-top: 6px; font-size: 13px; }
 
-        table.fields { width: 100%; margin-top: 14px; border-collapse: collapse; }
+        table.fields { width: 100%; margin-top: 8px; border-collapse: collapse; }
         table.fields td { padding: 4px 4px; font-size: 12px; vertical-align: top; }
         table.fields .label { color: #333; width: 98px; white-space: nowrap; }
 
-        .notes-box { margin-top: 8px; padding: 3px 6px; font-size: 12px; width: 65%; min-height: 20px; }
+        .notes-box { margin-top: 5px; padding: 3px 6px; font-size: 12px; width: 65%; min-height: 20px; }
         .notes-box .label { width: 95px; display: inline-block; vertical-align: top; }
 
         table.layout { width: 100%; height: 100%; border-collapse: collapse; }
         table.layout .top-cell { vertical-align: top; }
-        table.layout .bottom-cell { vertical-align: bottom; }
+        table.layout .bottom-cell { vertical-align: bottom; padding-bottom: 3mm; }
 
         table.sign-table { width: 100%; border-collapse: collapse; }
         table.sign-table td { text-align: center; vertical-align: bottom; }
