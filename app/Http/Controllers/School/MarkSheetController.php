@@ -139,7 +139,7 @@ class MarkSheetController extends Controller
             ];
         });
 
-        $pdf = Pdf::loadView('school.mark-sheets.pdf.general-exam-batch', compact('pages'));
+        $pdf = Pdf::loadView('school.mark-sheets.pdf.general-exam-batch', compact('pages'))->setPaper('a4', 'portrait');
 
         return $pdf->download("marksheet-{$exam->name}-{$section->name}.pdf");
     }

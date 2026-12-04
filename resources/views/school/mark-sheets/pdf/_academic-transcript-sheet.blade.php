@@ -18,7 +18,7 @@
                         <div class="school-addr" style="margin-top:2px;">Special Evaluation - {{ $yearSession }}</div>
                     @endif
                 </td>
-                <td style="width: 150px;">
+                <td style="width: 170px;">
                     <table class="legend-table w-full">
                         <tr><th>Range</th><th>Grade</th><th>GP</th></tr>
                         @foreach ($grades as $grade)
