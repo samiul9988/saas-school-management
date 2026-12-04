@@ -8,15 +8,6 @@
         <div class="p-6">
             <form method="GET" action="{{ route('school.exams.tabulation-sheet') }}" class="flex flex-wrap gap-4 items-end">
                 <div>
-                    <x-input-label for="exam_id" value="Exam List" />
-                    <select id="exam_id" name="exam_id" class="mt-1 border-gray-300 rounded-md shadow-sm" required>
-                        <option value="">Select</option>
-                        @foreach ($exams as $exam)
-                            <option value="{{ $exam->id }}" @selected($selectedExamId == $exam->id)>{{ $exam->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
                     <x-input-label for="school_class_id" value="Class" />
                     <select id="school_class_id" name="school_class_id" class="mt-1 border-gray-300 rounded-md shadow-sm">
                         <option value="">All</option>
@@ -31,6 +22,15 @@
                         <option value="">All</option>
                         @foreach ($allSections as $section)
                             <option value="{{ $section->id }}" data-class-id="{{ $section->school_class_id }}" @selected($selectedSectionId == $section->id)>{{ $section->schoolClass?->name }} - {{ $section->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <x-input-label for="exam_id" value="Exam List" />
+                    <select id="exam_id" name="exam_id" class="mt-1 border-gray-300 rounded-md shadow-sm" required>
+                        <option value="">Select</option>
+                        @foreach ($exams as $exam)
+                            <option value="{{ $exam->id }}" @selected($selectedExamId == $exam->id)>{{ $exam->name }}</option>
                         @endforeach
                     </select>
                 </div>
