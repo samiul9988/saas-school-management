@@ -16,10 +16,33 @@
                         @endforeach
                     </select>
                 </div>
+                <div>
+                    <x-input-label for="school_class_id" value="Class" />
+                    <select id="school_class_id" name="school_class_id" class="mt-1 border-gray-300 rounded-md shadow-sm">
+                        <option value="">All</option>
+                        @foreach ($classes as $class)
+                            <option value="{{ $class->id }}" @selected($selectedClassId == $class->id)>{{ $class->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <x-input-label for="section_id" value="Section" />
+                    <select id="section_id" name="section_id" class="mt-1 border-gray-300 rounded-md shadow-sm">
+                        <option value="">All</option>
+                        @foreach ($allSections as $section)
+                            <option value="{{ $section->id }}" data-class-id="{{ $section->school_class_id }}" @selected($selectedSectionId == $section->id)>{{ $section->schoolClass?->name }} - {{ $section->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700">
                     <i class="bi bi-search"></i> Search
                 </button>
             </form>
+
+            @include('school.partials.class-filtered-select-script')
+            <script>
+                wireClassFilteredSelect('school_class_id', 'section_id');
+            </script>
         </div>
 
         @if ($selectedExamId)

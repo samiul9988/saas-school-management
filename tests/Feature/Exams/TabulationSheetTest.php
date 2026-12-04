@@ -58,6 +58,29 @@ class TabulationSheetTest extends TestCase
             ->assertSee('section_id='.$section->id, false);
     }
 
+    public function test_filtering_by_class_and_section_narrows_the_list(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $classTen = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Ten']);
+        $classNine = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+        $sectionA = Section::create(['school_id' => $admin->school_id, 'school_class_id' => $classTen->id, 'name' => 'A']);
+        $sectionB = Section::create(['school_id' => $admin->school_id, 'school_class_id' => $classTen->id, 'name' => 'B']);
+        $exam = Exam::create(['school_id' => $admin->school_id, 'name' => 'Test Exam', 'status' => 'ongoing']);
+        $subject = Subject::create(['school_id' => $admin->school_id, 'name' => 'Math']);
+        ExamSubject::create(['school_id' => $admin->school_id, 'exam_id' => $exam->id, 'school_class_id' => $classTen->id, 'subject_id' => $subject->id, 'full_marks' => 100, 'pass_marks' => 33]);
+        ExamSubject::create(['school_id' => $admin->school_id, 'exam_id' => $exam->id, 'school_class_id' => $classNine->id, 'subject_id' => $subject->id, 'full_marks' => 100, 'pass_marks' => 33]);
+
+        $response = $this->actingAs($admin)->get(route('school.exams.tabulation-sheet', [
+            'exam_id' => $exam->id,
+            'school_class_id' => $classTen->id,
+            'section_id' => $sectionA->id,
+        ]));
+
+        $response->assertOk()
+            ->assertSee('section_id='.$sectionA->id, false)
+            ->assertDontSee('section_id='.$sectionB->id, false);
+    }
+
     public function test_download_renders_subject_components_and_totals_for_the_selected_section(): void
     {
         $admin = $this->makeSchoolAdmin();

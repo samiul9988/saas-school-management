@@ -5,6 +5,7 @@ namespace App\Http\Controllers\School;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Exam;
+use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\SubjectComponent;
@@ -19,19 +20,28 @@ class TabulationSheetController extends Controller
     public function index(Request $request): View
     {
         $exams = Exam::orderByDesc('starts_on')->get();
+        $classes = SchoolClass::orderBy('sort_order')->get();
+        $allSections = Section::with('schoolClass', 'shift')->orderBy('name')->get();
         $sections = collect();
+
         $selectedExamId = $request->integer('exam_id') ?: null;
+        $selectedClassId = $request->integer('school_class_id') ?: null;
+        $selectedSectionId = $request->integer('section_id') ?: null;
 
         if ($selectedExamId) {
             $classIds = Exam::findOrFail($selectedExamId)->examSubjects()->pluck('school_class_id')->unique();
 
             $sections = Section::with('schoolClass', 'shift')
                 ->whereIn('school_class_id', $classIds)
+                ->when($selectedClassId, fn ($q) => $q->where('school_class_id', $selectedClassId))
+                ->when($selectedSectionId, fn ($q) => $q->where('id', $selectedSectionId))
                 ->orderBy('serial')
                 ->get();
         }
 
-        return view('school.exams.tabulation-sheet', compact('exams', 'sections', 'selectedExamId'));
+        return view('school.exams.tabulation-sheet', compact(
+            'exams', 'classes', 'allSections', 'sections', 'selectedExamId', 'selectedClassId', 'selectedSectionId'
+        ));
     }
 
     public function download(Request $request)
