@@ -3,27 +3,27 @@
 <head>
     <meta charset="utf-8">
     <style>
-        @page { margin: 8mm; }
-        body { font-family: sans-serif; font-size: 7.5px; color: #1f2937; margin: 0; }
+        @page { margin: 6mm; }
+        body { font-family: sans-serif; font-size: 10px; color: #1f2937; margin: 0; }
 
-        .school-name { text-align: center; font-size: 18px; font-weight: bold; }
-        .school-addr { text-align: center; font-size: 9.5px; color: #444; margin-top: 1px; }
-        .sheet-title { text-align: center; font-size: 13px; font-weight: bold; margin-top: 2px; }
+        .school-name { text-align: center; font-size: 20px; font-weight: bold; }
+        .school-addr { text-align: center; font-size: 11px; color: #444; margin-top: 1px; }
+        .sheet-title { text-align: center; font-size: 15px; font-weight: bold; margin-top: 2px; }
 
-        .meta-row { margin-top: 6px; font-size: 9px; }
+        .meta-row { margin-top: 6px; font-size: 11px; }
         .meta-row span { margin-right: 26px; }
         .meta-row b { margin-right: 4px; }
 
         table.tab { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; }
-        table.tab th, table.tab td { border: 1px solid #555; padding: 2px 3px; text-align: center; vertical-align: middle; word-wrap: break-word; }
+        table.tab th, table.tab td { border: 1px solid #555; padding: 3px 4px; text-align: center; vertical-align: middle; word-wrap: break-word; font-size: 10px; }
         table.tab thead th { background: #eef2ff; font-weight: bold; }
         table.tab td.name { text-align: left; }
-        table.tab col.name-col { width: 90px; }
-        table.tab col.roll-col { width: 24px; }
-        table.tab col.id-col { width: 40px; }
-        table.tab col.wide-col { width: 34px; }
+        table.tab col.name-col { width: 110px; }
+        table.tab col.roll-col { width: 30px; }
+        table.tab col.id-col { width: 48px; }
+        table.tab col.wide-col { width: 42px; }
 
-        .footer { text-align: right; font-size: 8px; color: #555; margin-top: 4px; }
+        .footer { text-align: right; font-size: 9.5px; color: #555; margin-top: 4px; }
     </style>
 </head>
 <body>
