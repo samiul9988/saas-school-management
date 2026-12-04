@@ -23,10 +23,12 @@ class GuardianSmsController extends Controller
         $sections = Section::with('schoolClass')->orderBy('name')->get();
         $students = collect();
 
-        if ($request->filled('school_class_id')) {
-            $students = Student::where('school_class_id', $request->integer('school_class_id'))->where('status', 'active')->orderByRoll()->get();
-        } elseif ($request->filled('section_id')) {
-            $students = Student::where('section_id', $request->integer('section_id'))->where('status', 'active')->orderByRoll()->get();
+        if ($request->filled('school_class_id') || $request->filled('section_id')) {
+            $students = Student::where('status', 'active')
+                ->when($request->filled('school_class_id'), fn ($q) => $q->where('school_class_id', $request->integer('school_class_id')))
+                ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->integer('section_id')))
+                ->orderByRoll()
+                ->get();
         }
 
         $defaultContent = SmsTemplate::defaultContentFor('guardian');

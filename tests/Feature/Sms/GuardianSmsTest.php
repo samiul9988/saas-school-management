@@ -5,6 +5,7 @@ namespace Tests\Feature\Sms;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\SchoolSmsWallet;
+use App\Models\Section;
 use App\Models\SmsGatewaySetting;
 use App\Models\SmsSendRequest;
 use App\Models\Student;
@@ -93,5 +94,21 @@ class GuardianSmsTest extends TestCase
             ->get(route('school.sms-send.guardian.index', ['school_class_id' => $class->id]))
             ->assertOk()
             ->assertSee('Student A');
+    }
+
+    public function test_selecting_a_section_only_shows_that_sections_students_even_though_class_is_also_present(): void
+    {
+        [$admin, $class] = $this->makeSchoolAdminWithClass();
+        $sectionA = Section::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A']);
+        $sectionB = Section::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'B']);
+        Student::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'section_id' => $sectionA->id, 'name' => 'Student A', 'guardian_phone' => '01700000001', 'status' => 'active']);
+        Student::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'section_id' => $sectionB->id, 'name' => 'Student B', 'guardian_phone' => '01700000002', 'status' => 'active']);
+
+        $response = $this->actingAs($admin)->get(route('school.sms-send.guardian.index', [
+            'school_class_id' => $class->id,
+            'section_id' => $sectionA->id,
+        ]));
+
+        $response->assertOk()->assertSee('Student A')->assertDontSee('Student B');
     }
 }
