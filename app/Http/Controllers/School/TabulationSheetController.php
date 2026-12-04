@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Exam;
-use App\Models\Grade;
-use App\Models\SchoolClass;
+use App\Models\Section;
 use App\Models\Student;
+use App\Models\SubjectComponent;
+use App\Support\ResultCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,60 +16,93 @@ use Illuminate\View\View;
 
 class TabulationSheetController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $exams = Exam::orderByDesc('starts_on')->get();
+        $sections = collect();
+        $selectedExamId = $request->integer('exam_id') ?: null;
 
-        return view('school.exams.tabulation-sheet', compact('exams'));
+        if ($selectedExamId) {
+            $classIds = Exam::findOrFail($selectedExamId)->examSubjects()->pluck('school_class_id')->unique();
+
+            $sections = Section::with('schoolClass', 'shift')
+                ->whereIn('school_class_id', $classIds)
+                ->orderBy('serial')
+                ->get();
+        }
+
+        return view('school.exams.tabulation-sheet', compact('exams', 'sections', 'selectedExamId'));
     }
 
     public function download(Request $request)
     {
         $data = $request->validate([
             'exam_id' => ['required', 'exists:exams,id'],
+            'section_id' => ['required', 'exists:sections,id'],
         ]);
 
-        $exam = Exam::with('examSubjects.subject', 'examSubjects.marks')->findOrFail($data['exam_id']);
+        $exam = Exam::findOrFail($data['exam_id']);
+        $section = Section::with('schoolClass', 'shift')->findOrFail($data['section_id']);
         $school = Auth::user()->school;
 
-        $classIds = $exam->examSubjects->pluck('school_class_id')->unique();
-        $classes = SchoolClass::whereIn('id', $classIds)->orderBy('sort_order')->get();
+        $examSubjects = $exam->examSubjects()
+            ->where('school_class_id', $section->school_class_id)
+            ->with(['subject', 'marks.components.subjectComponent.shortCode'])
+            ->get();
 
-        $classBlocks = $classes->map(function ($class) use ($exam) {
-            $examSubjects = $exam->examSubjects->where('school_class_id', $class->id);
+        $subjectColumns = $examSubjects->map(function ($examSubject) {
+            $components = SubjectComponent::where('subject_id', $examSubject->subject_id)
+                ->with('shortCode')
+                ->orderBy('serial')
+                ->get();
 
-            $students = Student::where('school_class_id', $class->id)->where('status', 'active')->orderByRoll()->get();
-
-            $rows = $students->map(function ($student) use ($examSubjects, $class) {
-                $totalFull = 0;
-                $totalObtained = 0;
-                $marks = [];
-
-                foreach ($examSubjects as $examSubject) {
-                    $mark = $examSubject->marks->firstWhere('student_id', $student->id);
-                    $obtained = $mark && ! $mark->is_absent ? (float) $mark->marks_obtained : null;
-                    $marks[$examSubject->id] = $obtained;
-                    $totalFull += $examSubject->full_marks;
-                    $totalObtained += $obtained ?? 0;
-                }
-
-                $percentage = $totalFull > 0 ? round(($totalObtained / $totalFull) * 100, 2) : 0;
-
-                return [
-                    'student' => $student,
-                    'marks' => $marks,
-                    'total_obtained' => $totalObtained,
-                    'total_full' => $totalFull,
-                    'percentage' => $percentage,
-                    'grade' => Grade::forPercent($percentage, $class->id)?->name,
-                ];
-            })->sortByDesc('percentage')->values();
-
-            return ['class' => $class, 'examSubjects' => $examSubjects, 'rows' => $rows];
+            return ['examSubject' => $examSubject, 'components' => $components];
         });
 
-        $pdf = Pdf::loadView('school.exams.pdf.tabulation-sheet', compact('school', 'exam', 'classBlocks'))->setPaper('a4', 'landscape');
+        $students = Student::where('section_id', $section->id)->where('status', 'active')->orderByRoll()->get();
 
-        return $pdf->download('tabulation-sheet.pdf');
+        $results = ResultCalculator::forExam($exam, $section->school_class_id, $students);
+        $positioned = ResultCalculator::assignPositions($results)->keyBy(fn ($row) => $row['student']->id);
+
+        $attendanceCounts = ($exam->starts_on && $exam->ends_on)
+            ? Attendance::where('status', 'present')
+                ->whereIn('student_id', $students->pluck('id'))
+                ->whereBetween('date', [$exam->starts_on, $exam->ends_on])
+                ->selectRaw('student_id, count(*) as total')
+                ->groupBy('student_id')
+                ->pluck('total', 'student_id')
+            : collect();
+
+        $rows = $students->map(function ($student) use ($subjectColumns, $positioned, $attendanceCounts) {
+            $subjectData = $subjectColumns->map(function ($column) use ($student) {
+                $mark = $column['examSubject']->marks->firstWhere('student_id', $student->id);
+                $isAbsent = ! $mark || $mark->is_absent;
+
+                $componentValues = $column['components']->map(function ($component) use ($mark) {
+                    $markComponent = $mark?->components->firstWhere('subject_component_id', $component->id);
+
+                    return $markComponent?->marks_obtained ?? 0;
+                });
+
+                return [
+                    'total' => $isAbsent ? 0 : (float) $mark->marks_obtained,
+                    'is_absent' => $isAbsent,
+                    'components' => $componentValues,
+                ];
+            });
+
+            $result = $positioned->get($student->id);
+
+            return [
+                'student' => $student,
+                'subjectData' => $subjectData,
+                'result' => $result,
+                'attendance' => $attendanceCounts->get($student->id, 0),
+            ];
+        });
+
+        $pdf = Pdf::loadView('school.exams.pdf.tabulation-sheet', compact('school', 'exam', 'section', 'subjectColumns', 'rows'))->setPaper('a4', 'landscape');
+
+        return $pdf->download("tabulation-sheet-{$section->schoolClass?->name}-{$section->name}.pdf");
     }
 }
