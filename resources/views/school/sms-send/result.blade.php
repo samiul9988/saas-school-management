@@ -49,12 +49,6 @@
                 <input type="hidden" name="exam_id" value="{{ request('exam_id') }}">
                 <input type="hidden" name="school_class_id" value="{{ request('school_class_id') }}">
 
-                <div class="bg-white shadow-sm sm:rounded-lg p-6 mb-6">
-                    <x-input-label for="content" value="SMS Content" />
-                    <textarea id="content" name="content" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required>{{ old('content', $defaultContent) }}</textarea>
-                    <p class="text-xs text-gray-400 mt-1">Available tags: @{{student_name}}, @{{class}}, @{{exam_name}}, @{{total_marks}}, @{{grade}}, @{{gpa}}</p>
-                </div>
-
                 <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                     <table class="w-full text-sm text-left">
                         <thead class="bg-gray-50">
@@ -66,6 +60,7 @@
                                 <th class="py-2 px-4">Total Marks</th>
                                 <th class="py-2 px-4">Grade</th>
                                 <th class="py-2 px-4">GPA</th>
+                                <th class="py-2 px-4">Position</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -78,9 +73,10 @@
                                     <td class="py-2 px-4">{{ $result['total_obtained'] }}/{{ $result['total_full'] }}</td>
                                     <td class="py-2 px-4">{{ $result['grade'] }}</td>
                                     <td class="py-2 px-4">{{ $result['gpa'] }}</td>
+                                    <td class="py-2 px-4">{{ $result['position'] ?? '-' }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="py-4 px-4 text-center text-gray-400">No data. Select a class and exam above.</td></tr>
+                                <tr><td colspan="8" class="py-4 px-4 text-center text-gray-400">No data. Select a class and exam above.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

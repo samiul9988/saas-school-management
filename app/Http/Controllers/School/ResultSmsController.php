@@ -6,12 +6,12 @@ use App\Exceptions\Sms\SmsSendingException;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Exam;
-use App\Models\Grade;
 use App\Models\SchoolClass;
 use App\Models\SmsTemplate;
 use App\Models\Student;
 use App\Services\Sms\SmsSendingService;
 use App\Services\Sms\SmsTemplateRenderer;
+use App\Support\ResultCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -20,6 +20,8 @@ use Illuminate\View\View;
 
 class ResultSmsController extends Controller
 {
+    private const DEFAULT_CONTENT = 'EXAM: {{exam_name}}, ID: {{student_id}}, NAME : {{student_name}}, CLASS: {{class}}, ROLL: {{roll}}, TOTAL: {{total_marks}}, GPA: {{gpa}}, GRADE: {{grade}}, SECTION POSITION: {{position}}, FROM: {{school_name}}';
+
     public function index(Request $request): View
     {
         $academicYears = AcademicYear::orderByDesc('starts_on')->get();
@@ -31,9 +33,7 @@ class ResultSmsController extends Controller
             $results = $this->classResults($request->integer('exam_id'), $request->integer('school_class_id'));
         }
 
-        $defaultContent = SmsTemplate::defaultContentFor('result');
-
-        return view('school.sms-send.result', compact('academicYears', 'classes', 'exams', 'results', 'defaultContent'));
+        return view('school.sms-send.result', compact('academicYears', 'classes', 'exams', 'results'));
     }
 
     public function store(Request $request, SmsSendingService $sendingService, SmsTemplateRenderer $renderer): RedirectResponse
@@ -43,10 +43,10 @@ class ResultSmsController extends Controller
             'student_ids.*' => ['integer', 'exists:students,id'],
             'exam_id' => ['required', 'integer', 'exists:exams,id'],
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
-            'content' => ['required', 'string', 'max:1000'],
         ]);
 
         $exam = Exam::findOrFail($data['exam_id']);
+        $content = SmsTemplate::defaultContentFor('result') ?: self::DEFAULT_CONTENT;
         $results = $this->classResults($data['exam_id'], $data['school_class_id'])
             ->whereIn('student.id', $data['student_ids']);
 
@@ -60,13 +60,17 @@ class ResultSmsController extends Controller
                 continue;
             }
 
-            $message = $renderer->render($data['content'], [
+            $message = $renderer->render($content, [
                 'student_name' => $student->name,
-                'class' => $student->schoolClass?->name,
+                'student_id' => $student->admission_number ?? $student->id,
+                'roll' => $student->roll,
+                'class' => trim(($student->schoolClass?->name ?? '').'-'.($student->section?->name ?? ''), '-'),
                 'exam_name' => $exam->name,
-                'total_marks' => $result['total_obtained'],
+                'total_marks' => number_format($result['total_obtained'], 1),
                 'grade' => $result['grade'],
-                'gpa' => $result['gpa'],
+                'gpa' => number_format((float) $result['gpa'], 2),
+                'position' => $result['position'] ?? 0,
+                'school_name' => $request->user()->school->name,
             ]);
 
             try {
@@ -83,33 +87,23 @@ class ResultSmsController extends Controller
 
     private function classResults(int $examId, int $classId): Collection
     {
-        $exam = Exam::with(['examSubjects.subject', 'examSubjects.marks'])->findOrFail($examId);
-        $examSubjects = $exam->examSubjects->where('school_class_id', $classId);
-
+        $exam = Exam::findOrFail($examId);
         $students = Student::where('school_class_id', $classId)->where('status', 'active')->orderByRoll()->get();
 
-        return $students->map(function ($student) use ($examSubjects, $classId) {
-            $totalFull = 0;
-            $totalObtained = 0;
+        $results = ResultCalculator::forExam($exam, $classId, $students);
+        $positioned = ResultCalculator::assignPositions($results)->keyBy(fn ($row) => $row['student']->id);
 
-            foreach ($examSubjects as $examSubject) {
-                $mark = $examSubject->marks->firstWhere('student_id', $student->id);
-                $obtained = $mark && ! $mark->is_absent ? (float) $mark->marks_obtained : 0;
-
-                $totalFull += $examSubject->full_marks;
-                $totalObtained += $obtained;
-            }
-
-            $percentage = $totalFull > 0 ? round(($totalObtained / $totalFull) * 100, 2) : 0;
-            $grade = Grade::forPercent($percentage, $classId);
+        return $students->map(function ($student) use ($positioned) {
+            $result = $positioned->get($student->id);
 
             return [
                 'student' => $student,
-                'total_obtained' => $totalObtained,
-                'total_full' => $totalFull,
-                'percentage' => $percentage,
-                'grade' => $grade?->name,
-                'gpa' => $grade?->grade_point,
+                'total_obtained' => $result['total_obtained'] ?? 0,
+                'total_full' => $result['total_full'] ?? 0,
+                'percentage' => $result['percentage'] ?? 0,
+                'grade' => $result['grade']?->name ?? 'F',
+                'gpa' => $result['gpa'] ?? 0,
+                'position' => $result['position'] ?? null,
             ];
         });
     }
