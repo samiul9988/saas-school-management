@@ -96,7 +96,8 @@ class SubjectConfigurationPageTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertSee('Group Based (Choosable)')
+            ->assertSee('>Group Based<', false)
+            ->assertSee('>Choosable<', false)
             ->assertDontSee('>Optional<', false)
             ->assertDontSee('>Fourth Subject<', false);
     }
