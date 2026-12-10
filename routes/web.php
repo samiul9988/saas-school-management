@@ -444,6 +444,9 @@ Route::middleware(['auth', 'verified', 'school_context', 'module_permission'])
         Route::post('/sms-send/hr', [HrSmsController::class, 'store'])->name('sms-send.hr.store');
 
         Route::get('/sms-send/dynamic', [DynamicSmsController::class, 'index'])->name('sms-send.dynamic.index');
+        Route::post('/sms-send/dynamic/upload', [DynamicSmsController::class, 'upload'])->name('sms-send.dynamic.upload');
+        Route::post('/sms-send/dynamic/process', [DynamicSmsController::class, 'process'])->name('sms-send.dynamic.process');
+        Route::post('/sms-send/dynamic/cancel', [DynamicSmsController::class, 'cancel'])->name('sms-send.dynamic.cancel');
         Route::post('/sms-send/dynamic', [DynamicSmsController::class, 'store'])->name('sms-send.dynamic.store');
 
         Route::get('/sms-send/result', [ResultSmsController::class, 'index'])->name('sms-send.result.index');
