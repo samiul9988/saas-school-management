@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Exam;
 use App\Models\SchoolClass;
+use App\Models\Section;
 use App\Models\SmsTemplate;
 use App\Models\Student;
 use App\Services\Sms\SmsSendingService;
@@ -26,14 +27,21 @@ class ResultSmsController extends Controller
     {
         $academicYears = AcademicYear::orderByDesc('starts_on')->get();
         $classes = SchoolClass::orderBy('sort_order')->get();
-        $exams = Exam::orderByDesc('starts_on')->get();
+        $sections = Section::with('schoolClass')->orderBy('name')->get();
+        $exams = Exam::when($request->filled('academic_year_id'), fn ($q) => $q->where('academic_year_id', $request->integer('academic_year_id')))
+            ->orderByDesc('starts_on')
+            ->get();
         $results = collect();
 
-        if ($request->filled(['exam_id', 'school_class_id'])) {
-            $results = $this->classResults($request->integer('exam_id'), $request->integer('school_class_id'));
+        if ($request->filled(['academic_year_id', 'exam_id', 'school_class_id'])) {
+            $results = $this->classResults(
+                $request->integer('exam_id'),
+                $request->integer('school_class_id'),
+                $request->integer('section_id') ?: null
+            );
         }
 
-        return view('school.sms-send.result', compact('academicYears', 'classes', 'exams', 'results'));
+        return view('school.sms-send.result', compact('academicYears', 'classes', 'sections', 'exams', 'results'));
     }
 
     public function store(Request $request, SmsSendingService $sendingService, SmsTemplateRenderer $renderer): RedirectResponse
@@ -41,13 +49,15 @@ class ResultSmsController extends Controller
         $data = $request->validate([
             'student_ids' => ['required', 'array', 'min:1'],
             'student_ids.*' => ['integer', 'exists:students,id'],
+            'academic_year_id' => ['required', 'integer', 'exists:academic_years,id'],
             'exam_id' => ['required', 'integer', 'exists:exams,id'],
             'school_class_id' => ['required', 'integer', 'exists:school_classes,id'],
+            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
         ]);
 
         $exam = Exam::findOrFail($data['exam_id']);
         $content = SmsTemplate::defaultContentFor('result') ?: self::DEFAULT_CONTENT;
-        $results = $this->classResults($data['exam_id'], $data['school_class_id'])
+        $results = $this->classResults($data['exam_id'], $data['school_class_id'], $data['section_id'] ?? null)
             ->whereIn('student.id', $data['student_ids']);
 
         $sent = 0;
@@ -85,10 +95,14 @@ class ResultSmsController extends Controller
         return redirect()->route('school.sms-send.result.index')->with('status', "Sent: {$sent}".($failed ? ", stopped early: {$failed}" : ''));
     }
 
-    private function classResults(int $examId, int $classId): Collection
+    private function classResults(int $examId, int $classId, ?int $sectionId = null): Collection
     {
         $exam = Exam::findOrFail($examId);
-        $students = Student::where('school_class_id', $classId)->where('status', 'active')->orderByRoll()->get();
+        $students = Student::where('school_class_id', $classId)
+            ->where('status', 'active')
+            ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
+            ->orderByRoll()
+            ->get();
 
         $results = ResultCalculator::forExam($exam, $classId, $students);
         $positioned = ResultCalculator::assignPositions($results)->keyBy(fn ($row) => $row['student']->id);

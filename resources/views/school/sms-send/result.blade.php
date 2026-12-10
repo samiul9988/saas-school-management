@@ -13,10 +13,11 @@
             @endif
 
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <form method="GET" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                     <div>
                         <x-input-label for="academic_year_id" value="Academic Year" />
-                        <select id="academic_year_id" name="academic_year_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <select id="academic_year_id" name="academic_year_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required>
+                            <option value="">-- Select --</option>
                             @foreach ($academicYears as $year)
                                 <option value="{{ $year->id }}" @selected(request('academic_year_id') == $year->id)>{{ $year->name }}</option>
                             @endforeach
@@ -32,6 +33,15 @@
                         </select>
                     </div>
                     <div>
+                        <x-input-label for="section_id" value="Section (optional)" />
+                        <select id="section_id" name="section_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                            <option value="">-- All --</option>
+                            @foreach ($sections as $section)
+                                <option value="{{ $section->id }}" data-class-id="{{ $section->school_class_id }}" @selected(request('section_id') == $section->id)>{{ $section->schoolClass?->name }} - {{ $section->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
                         <x-input-label for="exam_id" value="Exam" />
                         <select id="exam_id" name="exam_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required>
                             <option value="">-- Select --</option>
@@ -42,12 +52,19 @@
                     </div>
                     <x-primary-button>Search</x-primary-button>
                 </form>
+
+                @include('school.partials.class-filtered-select-script')
+                <script>
+                    wireClassFilteredSelect('school_class_id', 'section_id');
+                </script>
             </div>
 
             <form method="POST" action="{{ route('school.sms-send.result.store') }}">
                 @csrf
+                <input type="hidden" name="academic_year_id" value="{{ request('academic_year_id') }}">
                 <input type="hidden" name="exam_id" value="{{ request('exam_id') }}">
                 <input type="hidden" name="school_class_id" value="{{ request('school_class_id') }}">
+                <input type="hidden" name="section_id" value="{{ request('section_id') }}">
 
                 <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                     <table class="w-full text-sm text-left">
