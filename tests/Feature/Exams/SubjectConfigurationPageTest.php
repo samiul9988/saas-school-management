@@ -5,6 +5,7 @@ namespace Tests\Feature\Exams;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Models\SubjectAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -74,5 +75,29 @@ class SubjectConfigurationPageTest extends TestCase
             'group_name' => 'Science',
             'subject_id' => $subject->id,
         ]);
+    }
+
+    public function test_subject_type_dropdown_offers_group_based_choosable_instead_of_optional_or_fourth_subject(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+        $subject = Subject::create(['school_id' => $admin->school_id, 'name' => 'Bangla']);
+        SubjectAssignment::create([
+            'school_id' => $admin->school_id,
+            'school_class_id' => $class->id,
+            'group_name' => 'Science',
+            'subject_id' => $subject->id,
+            'subject_type' => 'Compulsory',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('school.exam-configuration.subject', [
+            'school_class_id' => $class->id,
+            'group_name' => 'Science',
+        ]));
+
+        $response->assertOk()
+            ->assertSee('Group Based (Choosable)')
+            ->assertDontSee('>Optional<', false)
+            ->assertDontSee('>Fourth Subject<', false);
     }
 }
