@@ -114,8 +114,7 @@
                                                 <div class="space-y-2">
                                                     @foreach ($subjects as $subject)
                                                         <label class="flex items-center gap-2 text-sm">
-                                                            <input type="checkbox" name="compulsory_subject_ids[]" value="{{ $subject->id }}"
-                                                                   @checked(in_array($subject->id, $existingBySubject['Compulsory'] ?? []))>
+                                                            <input type="checkbox" name="compulsory_subject_ids[]" value="{{ $subject->id }}">
                                                             {{ $subject->name }}
                                                         </label>
                                                     @endforeach
@@ -126,8 +125,7 @@
                                                 <div class="space-y-2">
                                                     @foreach ($subjects as $subject)
                                                         <label class="flex items-center gap-2 text-sm">
-                                                            <input type="checkbox" name="optional_subject_ids[]" value="{{ $subject->id }}"
-                                                                   @checked(in_array($subject->id, $existingBySubject['Optional'] ?? []))>
+                                                            <input type="checkbox" name="optional_subject_ids[]" value="{{ $subject->id }}">
                                                             {{ $subject->name }}
                                                         </label>
                                                     @endforeach

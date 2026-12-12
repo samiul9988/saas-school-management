@@ -31,7 +31,6 @@ class FourthSubjectController extends Controller
         $groupName = null;
         $students = collect();
         $subjects = collect();
-        $existingBySubject = [];
 
         if ($tab === 'assign' && $request->filled(['section_id', 'group_name'])) {
             $data = $request->validate([
@@ -57,12 +56,6 @@ class FourthSubjectController extends Controller
             $subjects = Subject::whereIn('id', $choosableSubjectIds)
                 ->orderBy('name')
                 ->get();
-
-            $existingBySubject = FourthSubjectAssignment::whereIn('student_id', $students->pluck('id'))
-                ->get()
-                ->groupBy('subject_type')
-                ->map(fn ($rows) => $rows->pluck('subject_id')->unique()->all())
-                ->all();
         }
 
         $assignments = collect();
@@ -80,7 +73,7 @@ class FourthSubjectController extends Controller
         }
 
         return view('school.subjects.fourth-subject', compact(
-            'tab', 'sections', 'groups', 'section', 'groupName', 'students', 'subjects', 'existingBySubject', 'assignments'
+            'tab', 'sections', 'groups', 'section', 'groupName', 'students', 'subjects', 'assignments'
         ));
     }
 
