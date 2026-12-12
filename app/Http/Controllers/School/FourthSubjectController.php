@@ -7,6 +7,7 @@ use App\Models\FourthSubjectAssignment;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\SubjectAssignment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,14 @@ class FourthSubjectController extends Controller
                 ->orderByRoll()
                 ->get();
 
-            $subjects = Subject::where('school_class_id', $section->school_class_id)
+            // Only subjects configured as "Choosable" for this class+group can be
+            // offered here, since a 4th subject is picked from the choosable pool.
+            $choosableSubjectIds = SubjectAssignment::where('school_class_id', $section->school_class_id)
+                ->where('group_name', $groupName)
+                ->where('subject_type', 'Choosable')
+                ->pluck('subject_id');
+
+            $subjects = Subject::whereIn('id', $choosableSubjectIds)
                 ->orderBy('name')
                 ->get();
 
