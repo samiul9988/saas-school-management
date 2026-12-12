@@ -36,7 +36,7 @@ class MarkConfigurationPageTest extends TestCase
         ]);
     }
 
-    public function test_previously_configured_subjects_show_as_checked(): void
+    public function test_subject_checkboxes_are_not_checked_by_default_even_when_already_configured(): void
     {
         $admin = $this->makeSchoolAdmin();
         $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
@@ -57,7 +57,7 @@ class MarkConfigurationPageTest extends TestCase
         ]));
 
         $response->assertOk();
-        $this->assertMatchesRegularExpression(
+        $this->assertDoesNotMatchRegularExpression(
             '/name="subject_id\[\]" value="'.$subject->id.'" checked/',
             $response->getContent()
         );

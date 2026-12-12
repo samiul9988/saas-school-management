@@ -53,7 +53,7 @@
                             <div class="mt-2 border rounded-md p-3 max-h-56 overflow-y-auto space-y-1">
                                 @forelse ($availableSubjects as $subject)
                                     <label class="flex items-center gap-2 text-sm">
-                                        <input type="checkbox" name="subject_id[]" value="{{ $subject->id }}" @checked($configuredSubjectIds->contains($subject->id))>
+                                        <input type="checkbox" name="subject_id[]" value="{{ $subject->id }}">
                                         {{ $subject->name }}
                                     </label>
                                 @empty

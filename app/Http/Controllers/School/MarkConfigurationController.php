@@ -32,7 +32,6 @@ class MarkConfigurationController extends Controller
         $class = null;
         $groupName = null;
         $availableSubjects = collect();
-        $configuredSubjectIds = collect();
 
         if ($request->filled(['school_class_id', 'group_name'])) {
             $data = $request->validate([
@@ -50,12 +49,6 @@ class MarkConfigurationController extends Controller
             $availableSubjects = $assignedSubjectIds->isNotEmpty()
                 ? Subject::whereIn('id', $assignedSubjectIds)->orderBy('name')->get()
                 : Subject::where('school_class_id', $class->id)->orderBy('name')->get();
-
-            // Subjects already configured with at least one short code, so Step 1
-            // shows them pre-checked instead of always starting blank.
-            $configuredSubjectIds = SubjectComponent::whereIn('subject_id', $availableSubjects->pluck('id'))
-                ->distinct()
-                ->pluck('subject_id');
 
             // Prefill Step 3 from the first available subject's existing short-code setup, if any.
             $prefillComponents = $availableSubjects->isNotEmpty()
@@ -110,7 +103,7 @@ class MarkConfigurationController extends Controller
 
         return view('school.subjects.mark-configuration', compact(
             'classes', 'groups', 'viewGroups', 'shortCodes', 'exams',
-            'class', 'groupName', 'availableSubjects', 'configuredSubjectIds',
+            'class', 'groupName', 'availableSubjects',
             'viewClass', 'viewGroupName', 'viewExam', 'existingRows'
         ));
     }
