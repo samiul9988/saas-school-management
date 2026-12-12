@@ -53,7 +53,7 @@
                             <div class="mt-2 border rounded-md p-3 max-h-56 overflow-y-auto space-y-1">
                                 @forelse ($availableSubjects as $subject)
                                     <label class="flex items-center gap-2 text-sm">
-                                        <input type="checkbox" name="subject_id[]" value="{{ $subject->id }}">
+                                        <input type="checkbox" name="subject_id[]" value="{{ $subject->id }}" @checked($configuredSubjectIds->contains($subject->id))>
                                         {{ $subject->name }}
                                     </label>
                                 @empty
@@ -169,14 +169,18 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse ($existingRows as $row)
-                                <tr class="border-t">
-                                    <td class="py-2 px-3">{{ $row->subject?->name }}</td>
-                                    <td class="py-2 px-3">{{ $row->shortCode?->name }}</td>
-                                    <td class="py-2 px-3">{{ rtrim(rtrim(number_format($row->total, 2), '0'), '.') }}</td>
-                                    <td class="py-2 px-3">{{ rtrim(rtrim(number_format($row->pass_mark, 2), '0'), '.') }}</td>
-                                    <td class="py-2 px-3">{{ rtrim(rtrim(number_format($row->acceptance, 2), '0'), '.') }}</td>
-                                </tr>
+                            @forelse ($existingRows->groupBy('subject_id') as $subjectRows)
+                                @foreach ($subjectRows as $index => $row)
+                                    <tr class="border-t">
+                                        @if ($index === 0)
+                                            <td class="py-2 px-3 align-top" rowspan="{{ $subjectRows->count() }}">{{ $row->subject?->name }}</td>
+                                        @endif
+                                        <td class="py-2 px-3">{{ $row->shortCode?->name }}</td>
+                                        <td class="py-2 px-3">{{ rtrim(rtrim(number_format($row->total, 2), '0'), '.') }}</td>
+                                        <td class="py-2 px-3">{{ rtrim(rtrim(number_format($row->pass_mark, 2), '0'), '.') }}</td>
+                                        <td class="py-2 px-3">{{ rtrim(rtrim(number_format($row->acceptance, 2), '0'), '.') }}</td>
+                                    </tr>
+                                @endforeach
                             @empty
                                 <tr><td colspan="5" class="py-6 text-center text-gray-400">No Data</td></tr>
                             @endforelse

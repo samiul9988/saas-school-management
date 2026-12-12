@@ -32,6 +32,7 @@ class MarkConfigurationController extends Controller
         $class = null;
         $groupName = null;
         $availableSubjects = collect();
+        $configuredSubjectIds = collect();
 
         if ($request->filled(['school_class_id', 'group_name'])) {
             $data = $request->validate([
@@ -49,6 +50,12 @@ class MarkConfigurationController extends Controller
             $availableSubjects = $assignedSubjectIds->isNotEmpty()
                 ? Subject::whereIn('id', $assignedSubjectIds)->orderBy('name')->get()
                 : Subject::where('school_class_id', $class->id)->orderBy('name')->get();
+
+            // Subjects already configured with at least one short code, so Step 1
+            // shows them pre-checked instead of always starting blank.
+            $configuredSubjectIds = SubjectComponent::whereIn('subject_id', $availableSubjects->pluck('id'))
+                ->distinct()
+                ->pluck('subject_id');
 
             // Prefill Step 3 from the first available subject's existing short-code setup, if any.
             $prefillComponents = $availableSubjects->isNotEmpty()
@@ -103,7 +110,7 @@ class MarkConfigurationController extends Controller
 
         return view('school.subjects.mark-configuration', compact(
             'classes', 'groups', 'viewGroups', 'shortCodes', 'exams',
-            'class', 'groupName', 'availableSubjects',
+            'class', 'groupName', 'availableSubjects', 'configuredSubjectIds',
             'viewClass', 'viewGroupName', 'viewExam', 'existingRows'
         ));
     }
@@ -147,6 +154,12 @@ class MarkConfigurationController extends Controller
 
         DB::transaction(function () use ($data, $class, $totalMarks, $totalPassMarks) {
             foreach ($data['subject_id'] as $subjectId) {
+                // Short codes removed in Step 3 (via the trash icon) are omitted from
+                // the submitted array, so any row for them is no longer wanted here.
+                SubjectComponent::where('subject_id', $subjectId)
+                    ->whereNotIn('exam_short_code_id', $data['exam_short_code_id'])
+                    ->delete();
+
                 foreach ($data['exam_short_code_id'] as $i => $shortCodeId) {
                     SubjectComponent::updateOrCreate(
                         ['subject_id' => $subjectId, 'exam_short_code_id' => $shortCodeId],
