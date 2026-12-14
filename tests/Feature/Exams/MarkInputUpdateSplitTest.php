@@ -12,6 +12,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\SubjectAssignment;
 use App\Models\SubjectComponent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,5 +138,46 @@ class MarkInputUpdateSplitTest extends TestCase
             ->assertSeeInOrder(['Roll', 'Grade', 'Position'])
             ->assertSee('>A+<', false)
             ->assertSee('>1<', false);
+    }
+
+    public function test_subject_dropdown_only_offers_subjects_assigned_to_the_selected_group_in_serial_order(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+        $section = Section::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A']);
+        $exam = Exam::create(['school_id' => $admin->school_id, 'name' => 'Half Yearly', 'status' => 'ongoing']);
+
+        $bangla = Subject::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'Bangla 1st Paper']);
+        $english = Subject::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'English 1st Paper']);
+        $agriculture = Subject::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'Agriculture']);
+
+        // Only Bangla and English are assigned to Science; Agriculture belongs to another group.
+        SubjectAssignment::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'group_name' => 'Science', 'subject_id' => $bangla->id, 'subject_type' => 'Compulsory', 'serial' => 2]);
+        SubjectAssignment::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'group_name' => 'Science', 'subject_id' => $english->id, 'subject_type' => 'Compulsory', 'serial' => 1]);
+        SubjectAssignment::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'group_name' => 'Commerce', 'subject_id' => $agriculture->id, 'subject_type' => 'Compulsory', 'serial' => 1]);
+
+        foreach ([$bangla, $english, $agriculture] as $subject) {
+            ExamSubject::create([
+                'school_id' => $admin->school_id,
+                'exam_id' => $exam->id,
+                'school_class_id' => $class->id,
+                'subject_id' => $subject->id,
+                'full_marks' => 100,
+                'pass_marks' => 33,
+            ]);
+        }
+
+        $response = $this->actingAs($admin)->getJson(route('school.mark-input.subjects', [
+            'section_id' => $section->id,
+            'exam_id' => $exam->id,
+            'group_name' => 'Science',
+            'mode' => 'input',
+        ]));
+
+        $response->assertOk();
+        $this->assertSame(
+            [$english->id, $bangla->id],
+            collect($response->json('subjects'))->pluck('id')->all()
+        );
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Mark;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\SubjectAssignment;
 use App\Support\ResultCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -69,8 +70,18 @@ class MarkInputController extends Controller
             return collect();
         }
 
+        // Only the subjects assigned to this class+group on the Subject
+        // Configuration page are offered here, in that page's serial order.
+        $assignments = SubjectAssignment::where('school_class_id', $section->school_class_id)
+            ->when($groupName, fn ($q) => $q->where('group_name', $groupName))
+            ->get();
+
+        $assignedSubjectIds = $assignments->pluck('subject_id');
+        $serialBySubjectId = $assignments->pluck('serial', 'subject_id');
+
         $examSubjects = ExamSubject::where('exam_id', $examId)
             ->where('school_class_id', $section->school_class_id)
+            ->when($assignedSubjectIds->isNotEmpty(), fn ($q) => $q->whereIn('subject_id', $assignedSubjectIds))
             ->with('subject')
             ->get();
 
@@ -90,7 +101,10 @@ class MarkInputController extends Controller
             ->pluck('subject')
             ->filter()
             ->unique('id')
-            ->sortBy('name')
+            ->sort(function (Subject $a, Subject $b) use ($serialBySubjectId) {
+                return ($serialBySubjectId->get($a->id) ?? PHP_INT_MAX) <=> ($serialBySubjectId->get($b->id) ?? PHP_INT_MAX)
+                    ?: strcmp($a->name, $b->name);
+            })
             ->values();
     }
 
