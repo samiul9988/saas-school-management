@@ -76,7 +76,7 @@ class ResultSmsController extends Controller
                 'roll' => $student->roll,
                 'class' => trim(($student->schoolClass?->name ?? '').'-'.($student->section?->name ?? ''), '-'),
                 'exam_name' => $exam->name,
-                'total_marks' => number_format($result['total_obtained'], 1),
+                'total_marks' => $result['total_obtained'].'/'.$result['total_full'],
                 'grade' => $result['grade'],
                 'gpa' => number_format((float) $result['gpa'], 2),
                 'position' => $result['position'] ?? 0,

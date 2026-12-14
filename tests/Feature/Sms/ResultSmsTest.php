@@ -95,8 +95,8 @@ class ResultSmsTest extends TestCase
 
         $messages = SmsSendRequest::withoutGlobalScope('school')->where('context', 'result_sms')->pluck('message');
 
-        $this->assertTrue($messages->contains(fn ($m) => str_contains($m, 'NAME : Top Student') && str_contains($m, 'TOTAL: 90.0') && str_contains($m, 'GRADE: A+') && str_contains($m, 'SECTION POSITION: 1')));
-        $this->assertTrue($messages->contains(fn ($m) => str_contains($m, 'NAME : Low Student') && str_contains($m, 'TOTAL: 10.0') && str_contains($m, 'GRADE: F')));
+        $this->assertTrue($messages->contains(fn ($m) => str_contains($m, 'NAME : Top Student') && str_contains($m, 'TOTAL: 90/100') && str_contains($m, 'GRADE: A+') && str_contains($m, 'SECTION POSITION: 1')));
+        $this->assertTrue($messages->contains(fn ($m) => str_contains($m, 'NAME : Low Student') && str_contains($m, 'TOTAL: 10/100') && str_contains($m, 'GRADE: F')));
     }
 
     public function test_sending_uses_the_configured_default_result_template_when_present(): void
@@ -135,7 +135,7 @@ class ResultSmsTest extends TestCase
 
         $message = SmsSendRequest::withoutGlobalScope('school')->where('context', 'result_sms')->first();
         $this->assertSame(
-            'EXAM: Final Exam, ID: 1001, NAME : Top Student, CLASS: Six-A, ROLL: 1, TOTAL: 90.0, GPA: 5.00, GRADE: A+, SECTION POSITION: 1, FROM: Result SMS Test School',
+            'EXAM: Final Exam, ID: 1001, NAME : Top Student, CLASS: Six-A, ROLL: 1, TOTAL: 90/100, GPA: 5.00, GRADE: A+, SECTION POSITION: 1, FROM: Result SMS Test School',
             $message->message
         );
     }
