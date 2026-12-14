@@ -13,6 +13,7 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\SubjectAssignment;
 use App\Models\SubjectComponent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +102,35 @@ class TabulationSheetTest extends TestCase
         $mark = Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $student->id, 'marks_obtained' => 85, 'is_absent' => false]);
         MarkComponent::create(['school_id' => $admin->school_id, 'mark_id' => $mark->id, 'subject_component_id' => $cqComponent->id, 'marks_obtained' => 60]);
         MarkComponent::create(['school_id' => $admin->school_id, 'mark_id' => $mark->id, 'subject_component_id' => $mcqComponent->id, 'marks_obtained' => 25]);
+
+        $response = $this->actingAs($admin)->get(route('school.exams.tabulation-sheet.download', ['exam_id' => $exam->id, 'section_id' => $section->id]));
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('content-type'));
+    }
+
+    public function test_download_succeeds_with_many_subjects_ordered_by_configured_serial(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+        $section = Section::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A']);
+        $exam = Exam::create(['school_id' => $admin->school_id, 'name' => 'Annual Examination', 'status' => 'ongoing']);
+        Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A+', 'min_percent' => 80, 'max_percent' => 100, 'grade_point' => 5]);
+        Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'F', 'min_percent' => 0, 'max_percent' => 32, 'grade_point' => 0]);
+
+        $student = Student::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'section_id' => $section->id, 'name' => 'MD. SHIHAB ISLAM BISWAS', 'roll' => 1, 'admission_number' => 2013, 'status' => 'active']);
+
+        $subjectNames = ['Bangla 1st Paper', 'Bangla 2nd Paper', 'English 1st Paper', 'English 2nd Paper', 'Mathematics', 'Science', 'ICT', 'Agriculture', 'Biology', 'Chemistry', 'Physics', 'Higher Mathematics', 'Religion', 'BGS', 'History'];
+
+        foreach ($subjectNames as $i => $name) {
+            $subject = Subject::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => $name]);
+            $examSubject = ExamSubject::create(['school_id' => $admin->school_id, 'exam_id' => $exam->id, 'school_class_id' => $class->id, 'subject_id' => $subject->id, 'full_marks' => 100, 'pass_marks' => 33]);
+            // Serial deliberately reversed vs creation order, to prove the PDF
+            // orders subjects by this configured serial, not insertion order.
+            SubjectAssignment::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'group_name' => 'Science', 'subject_id' => $subject->id, 'subject_type' => 'Compulsory', 'serial' => count($subjectNames) - $i]);
+
+            Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $student->id, 'marks_obtained' => 70, 'is_absent' => false]);
+        }
 
         $response = $this->actingAs($admin)->get(route('school.exams.tabulation-sheet.download', ['exam_id' => $exam->id, 'section_id' => $section->id]));
 

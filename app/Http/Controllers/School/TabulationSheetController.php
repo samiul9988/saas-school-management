@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
+use App\Models\SubjectAssignment;
 use App\Models\SubjectComponent;
 use App\Support\ResultCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -60,14 +61,28 @@ class TabulationSheetController extends Controller
             ->with(['subject', 'marks.components.subjectComponent.shortCode'])
             ->get();
 
-        $subjectColumns = $examSubjects->map(function ($examSubject) {
-            $components = SubjectComponent::where('subject_id', $examSubject->subject_id)
-                ->with('shortCode')
-                ->orderBy('serial')
-                ->get();
+        // Order subject columns by the serial configured on the Subject
+        // Configuration page, instead of their raw exam_subjects order.
+        $serialBySubjectId = SubjectAssignment::where('school_class_id', $section->school_class_id)
+            ->orderBy('serial')
+            ->get()
+            ->unique('subject_id')
+            ->pluck('serial', 'subject_id');
 
-            return ['examSubject' => $examSubject, 'components' => $components];
-        });
+        $subjectColumns = $examSubjects
+            ->map(function ($examSubject) {
+                $components = SubjectComponent::where('subject_id', $examSubject->subject_id)
+                    ->with('shortCode')
+                    ->orderBy('serial')
+                    ->get();
+
+                return ['examSubject' => $examSubject, 'components' => $components];
+            })
+            ->sort(function ($a, $b) use ($serialBySubjectId) {
+                return ($serialBySubjectId->get($a['examSubject']->subject_id) ?? PHP_INT_MAX) <=> ($serialBySubjectId->get($b['examSubject']->subject_id) ?? PHP_INT_MAX)
+                    ?: strcmp($a['examSubject']->subject?->name ?? '', $b['examSubject']->subject?->name ?? '');
+            })
+            ->values();
 
         $students = Student::where('section_id', $section->id)->where('status', 'active')->orderByRoll()->get();
 
@@ -111,7 +126,7 @@ class TabulationSheetController extends Controller
             ];
         });
 
-        $pdf = Pdf::loadView('school.exams.pdf.tabulation-sheet', compact('school', 'exam', 'section', 'subjectColumns', 'rows'))->setPaper('a4', 'landscape');
+        $pdf = Pdf::loadView('school.exams.pdf.tabulation-sheet', compact('school', 'exam', 'section', 'subjectColumns', 'rows'))->setPaper('legal', 'landscape');
 
         return $pdf->download("tabulation-sheet-{$section->schoolClass?->name}-{$section->name}.pdf");
     }
