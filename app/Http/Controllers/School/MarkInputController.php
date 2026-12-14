@@ -10,6 +10,7 @@ use App\Models\Mark;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Support\ResultCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -110,6 +111,7 @@ class MarkInputController extends Controller
         $components = collect();
         $students = collect();
         $marks = collect();
+        $results = collect();
         $error = null;
 
         if ($request->filled(['section_id', 'exam_id', 'subject_id'])) {
@@ -157,12 +159,21 @@ class MarkInputController extends Controller
                     $components = collect();
                     $students = collect();
                 }
+
+                if ($examSubject && $students->isNotEmpty()) {
+                    // Overall exam grade/position (across all subjects), shown alongside
+                    // this subject's marks for quick reference while updating them.
+                    $exam = Exam::findOrFail($data['exam_id']);
+                    $results = ResultCalculator::assignPositions(
+                        ResultCalculator::forExam($exam, $section->school_class_id, $students)
+                    )->keyBy(fn ($row) => $row['student']->id);
+                }
             }
         }
 
         return view('school.marks.input', compact(
             'sections', 'exams', 'subjects', 'shortCodes', 'groups',
-            'section', 'examSubject', 'components', 'students', 'marks', 'error', 'mode'
+            'section', 'examSubject', 'components', 'students', 'marks', 'results', 'error', 'mode'
         ));
     }
 

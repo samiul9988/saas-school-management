@@ -5,6 +5,7 @@ namespace Tests\Feature\Exams;
 use App\Models\Exam;
 use App\Models\ExamShortCode;
 use App\Models\ExamSubject;
+use App\Models\Grade;
 use App\Models\Mark;
 use App\Models\School;
 use App\Models\SchoolClass;
@@ -113,5 +114,28 @@ class MarkInputUpdateSplitTest extends TestCase
 
         $updateAfter = $this->actingAs($admin)->getJson(route('school.mark-input.subjects', ['section_id' => $section->id, 'exam_id' => $exam->id, 'mode' => 'update']));
         $updateAfter->assertOk()->assertJsonFragment(['id' => $subject->id]);
+    }
+
+    public function test_mark_update_page_shows_grade_and_position_columns_after_roll(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        ['class' => $class, 'section' => $section, 'subject' => $subject, 'exam' => $exam, 'examSubject' => $examSubject, 'student' => $topStudent] = $this->setUpExamSubject($admin);
+
+        Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A+', 'min_percent' => 80, 'max_percent' => 100, 'grade_point' => 5]);
+        Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'F', 'min_percent' => 0, 'max_percent' => 32, 'grade_point' => 0]);
+
+        $lowStudent = Student::create(['school_id' => $admin->school_id, 'section_id' => $section->id, 'school_class_id' => $class->id, 'name' => 'Student Two', 'roll' => '2', 'status' => 'active']);
+
+        Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $topStudent->id, 'marks_obtained' => 90]);
+        Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $lowStudent->id, 'marks_obtained' => 10]);
+
+        $query = ['section_id' => $section->id, 'exam_id' => $exam->id, 'subject_id' => $subject->id];
+
+        $response = $this->actingAs($admin)->get(route('school.mark-update.index', $query));
+
+        $response->assertOk()
+            ->assertSeeInOrder(['Roll', 'Grade', 'Position'])
+            ->assertSee('>A+<', false)
+            ->assertSee('>1<', false);
     }
 }

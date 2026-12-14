@@ -204,6 +204,8 @@
                             <th class="py-3 px-4">ID</th>
                             <th class="py-3 px-4">Name</th>
                             <th class="py-3 px-4">Roll</th>
+                            <th class="py-3 px-4">Grade</th>
+                            <th class="py-3 px-4">Position</th>
                             @foreach ($components as $component)
                                 <th class="py-3 px-4">{{ $component->shortCode?->name }}</th>
                             @endforeach
@@ -215,6 +217,9 @@
                                 <td class="py-2 px-4">{{ $student->id }}</td>
                                 <td class="py-2 px-4">{{ $student->name }}</td>
                                 <td class="py-2 px-4">{{ $student->roll }}</td>
+                                @php $result = $results->get($student->id); @endphp
+                                <td class="py-2 px-4">{{ $result['grade']?->name ?? '-' }}</td>
+                                <td class="py-2 px-4">{{ $result['position'] ?? '-' }}</td>
                                 @foreach ($components as $component)
                                     @php
                                         $existing = optional($marks->get($student->id))->components?->firstWhere('subject_component_id', $component->id);
@@ -228,7 +233,7 @@
                                 @endforeach
                             </tr>
                         @empty
-                            <tr><td colspan="{{ 3 + $components->count() }}" class="py-6 text-center text-gray-400">No students found for this selection.</td></tr>
+                            <tr><td colspan="{{ 5 + $components->count() }}" class="py-6 text-center text-gray-400">No students found for this selection.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
