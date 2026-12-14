@@ -17,7 +17,7 @@ class SmsReportController extends Controller
         $from = $request->date('from') ?? now()->subDays(30);
         $to = $request->date('to') ?? now();
 
-        $sendRequests = SmsSendRequest::whereBetween('created_at', [$from, $to])->latest()->paginate(20);
+        $sendRequests = SmsSendRequest::with('creator')->whereBetween('created_at', [$from, $to])->latest()->paginate(20);
 
         $rows = $sendRequests->getCollection()->map(function (SmsSendRequest $sendRequest) {
             $mobile = $sendRequest->recipients[0] ?? null;
@@ -28,6 +28,7 @@ class SmsReportController extends Controller
                 'mobile' => $mobile,
                 'message' => $sendRequest->message,
                 'message_count' => $sendRequest->segments,
+                'sent_by' => $sendRequest->creator?->name,
             ];
         });
 

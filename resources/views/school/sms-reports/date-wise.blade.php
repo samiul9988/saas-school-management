@@ -23,6 +23,7 @@
                         <tr class="text-gray-700">
                             <th class="py-2 px-4">Date</th>
                             <th class="py-2 px-4">Name</th>
+                            <th class="py-2 px-4">Sent By</th>
                             <th class="py-2 px-4">Mobile</th>
                             <th class="py-2 px-4">Message</th>
                             <th class="py-2 px-4">Message Count</th>
@@ -33,12 +34,13 @@
                             <tr class="border-t">
                                 <td class="py-2 px-4">{{ $row['date']->format('Y-m-d') }}</td>
                                 <td class="py-2 px-4">{{ $row['name'] ?? '-' }}</td>
+                                <td class="py-2 px-4">{{ $row['sent_by'] ?? '-' }}</td>
                                 <td class="py-2 px-4">{{ $row['mobile'] ?? '-' }}</td>
                                 <td class="py-2 px-4">{{ $row['message'] }}</td>
                                 <td class="py-2 px-4">{{ $row['message_count'] }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="py-4 px-4 text-center text-gray-400">No sends in this range.</td></tr>
+                            <tr><td colspan="6" class="py-4 px-4 text-center text-gray-400">No sends in this range.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

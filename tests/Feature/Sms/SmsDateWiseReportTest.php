@@ -78,4 +78,34 @@ class SmsDateWiseReportTest extends TestCase
 
         $response->assertOk()->assertSee('01799999999')->assertSee('Hello there');
     }
+
+    public function test_report_shows_which_user_sent_the_message(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $sender = User::create([
+            'name' => 'Sender Teacher',
+            'email' => fake()->unique()->safeEmail(),
+            'password' => bcrypt('password'),
+            'role' => User::ROLE_SCHOOL_ADMIN,
+            'school_id' => $admin->school_id,
+        ]);
+
+        SmsSendRequest::create([
+            'school_id' => $admin->school_id,
+            'idempotency_key' => (string) Str::uuid(),
+            'recipients' => ['01700000002'],
+            'message' => 'Hello there',
+            'context' => 'dynamic_sms',
+            'segments' => 1,
+            'credits_required' => 1,
+            'status' => 'sent',
+            'created_by' => $sender->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('school.sms-reports.date-wise'));
+
+        $response->assertOk()
+            ->assertSee('Sent By')
+            ->assertSee('Sender Teacher');
+    }
 }
