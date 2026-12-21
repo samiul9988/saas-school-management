@@ -103,7 +103,7 @@
             transform: rotate(-90deg);
             transform-origin: left top;
             position: absolute;
-            left: 6px;
+            left: 8px;
             top: 188px;
         }
         .component-rotate {
@@ -114,7 +114,7 @@
             transform: rotate(-90deg);
             transform-origin: left top;
             position: absolute;
-            left: 2px;
+            left: 5px;
             top: 50px;
         }
 
