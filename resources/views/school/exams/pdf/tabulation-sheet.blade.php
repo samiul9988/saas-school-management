@@ -122,7 +122,7 @@
         $rollColWidth = 22;
         $wideColWidth = 18;
         $summaryColWidth = 26;
-        $rowBatches = $rows->chunk(14);
+        $rowBatches = $rows->chunk(8);
     @endphp
 
     @foreach ($rowBatches as $batch)
