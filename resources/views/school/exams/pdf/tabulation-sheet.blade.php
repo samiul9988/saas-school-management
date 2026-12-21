@@ -58,6 +58,23 @@
             top: 100px;
         }
 
+        /*
+         * The summary headers (Total Mark, GPA, ...) sit in single,
+         * narrower columns than the subject headers above, so the rotated
+         * text needs a smaller horizontal offset to stay centred within its
+         * own column instead of bleeding into the next one.
+         */
+        .summary-rotate {
+            display: block;
+            width: 150px;
+            white-space: nowrap;
+            transform: rotate(-90deg);
+            transform-origin: left top;
+            position: relative;
+            left: 7px;
+            top: 100px;
+        }
+
         .footer { text-align: right; font-size: 9.5px; color: #555; margin-top: 4px; clear: both; }
     </style>
 </head>
@@ -79,7 +96,7 @@
         $nameColWidth = 128;
         $rollColWidth = 22;
         $wideColWidth = 18;
-        $summaryColWidth = 46;
+        $summaryColWidth = 26;
     @endphp
 
     <div class="sheet-wrap">
@@ -116,11 +133,11 @@
                             <span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span>
                         </th>
                     @endforeach
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Total Mark</th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">GPA</th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Letter Grade</th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Position</th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Attendance</th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Total Mark</span></th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">GPA</span></th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Letter Grade</span></th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Position</span></th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Attendance</span></th>
                 </tr>
                 <tr>
                     @foreach ($subjectColumns as $column)
