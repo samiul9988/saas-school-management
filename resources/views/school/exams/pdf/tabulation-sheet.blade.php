@@ -156,7 +156,7 @@
                     @foreach ($batch as $row)
                         <tr>
                             <td style="width: {{ $idColWidth }}px;">{{ $row['student']->admission_number ?? $row['student']->id }}</td>
-                            <td class="name" style="width: {{ $nameColWidth }}px;"><span class="name-clip">{{ \Illuminate\Support\Str::limit($row['student']->name, 46) }}</span></td>
+                            <td class="name" style="width: {{ $nameColWidth }}px;"><span class="name-clip">{{ \Illuminate\Support\Str::limit($row['student']->name ?: '(No Name)', 46) }}</span></td>
                             <td style="width: {{ $rollColWidth }}px;">{{ $row['student']->roll }}</td>
                         </tr>
                     @endforeach
