@@ -31,7 +31,20 @@
             border: 1px solid #555; padding: 2px 3px; text-align: center; vertical-align: middle;
             white-space: nowrap; font-size: 9px;
         }
-        table.sheet thead th { background: #eef2ff; font-weight: bold; }
+        table.sheet thead tr { background: #eef2ff; }
+        table.sheet thead th { font-weight: bold; }
+
+        /*
+         * DomPDF paints a table cell's own CSS background in a separate
+         * pass from its content, and for a header cell that holds the
+         * absolutely-positioned rotated text, that per-cell background
+         * pass can land on top of the text and blank it out (only
+         * noticeable once there are enough columns - a handful of header
+         * cells would go invisible while their neighbours rendered fine).
+         * Painting the background on the row instead of each individual
+         * cell avoids that per-cell pass entirely.
+         */
+        table.sheet thead th.rotate-cell { vertical-align: top; }
         table.sheet td.name { text-align: left; white-space: normal; }
         table.sheet tbody td { height: 24px; }
 
@@ -114,7 +127,7 @@
             transform: rotate(-90deg);
             transform-origin: left top;
             position: absolute;
-            left: 5px;
+            left: 4px;
             top: 50px;
         }
 
@@ -161,22 +174,22 @@
                 <th rowspan="2">Name</th>
                 <th rowspan="2">Roll</th>
                 @foreach ($subjectColumns as $column)
-                    <th colspan="{{ $column['components']->count() + 1 }}">
+                    <th class="rotate-cell" colspan="{{ $column['components']->count() + 1 }}">
                         <div class="rotate-wrap"><span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span></div>
                     </th>
                 @endforeach
-                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Total Mark</span></div></th>
-                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">GPA</span></div></th>
-                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Letter Grade</span></div></th>
-                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Position</span></div></th>
-                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Attendance</span></div></th>
+                @foreach (['Total Mark', 'GPA', 'Letter Grade', 'Position', 'Attendance'] as $summaryLabel)
+                    <th class="rotate-cell" rowspan="2">
+                        <div class="rotate-wrap"><span class="summary-rotate">{{ $summaryLabel }}</span></div>
+                    </th>
+                @endforeach
             </tr>
             <tr class="component-row">
                 @foreach ($subjectColumns as $column)
                     @foreach ($column['components'] as $component)
-                        <th><div class="rotate-wrap"><span class="component-rotate">{{ $component->shortCode?->name ?? '-' }}</span></div></th>
+                        <th class="rotate-cell"><div class="rotate-wrap"><span class="component-rotate">{{ $component->shortCode?->name ?? '-' }}</span></div></th>
                     @endforeach
-                    <th><div class="rotate-wrap"><span class="component-rotate">Total</span></div></th>
+                    <th class="rotate-cell"><div class="rotate-wrap"><span class="component-rotate">Total</span></div></th>
                 @endforeach
             </tr>
         </thead>
