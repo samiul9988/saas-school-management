@@ -35,9 +35,25 @@
             word-wrap: break-word; font-size: 9px;
         }
         table.info thead th, table.marks thead th { background: #eef2ff; font-weight: bold; }
-        table.info td.name { text-align: left; }
-        table.info td, table.info th { height: 20px; }
-        table.marks td { height: 20px; }
+        table.info td.name { text-align: left; padding: 0; }
+        table.info tbody td, table.info tbody th { height: 24px; }
+        table.marks tbody td { height: 24px; }
+
+        /*
+         * A cell's CSS height is only a minimum in DomPDF's table layout -
+         * a cell will still grow taller to fit a long wrapped name, which
+         * would push every later row in the Name table out of alignment
+         * with the (short, numeric) marks table floated next to it. Clamping
+         * the name to an inner block with a fixed height and overflow:hidden
+         * keeps every body row exactly 24px tall in both tables.
+         */
+        .name-clip {
+            display: block;
+            height: 24px;
+            overflow: hidden;
+            line-height: 11px;
+            padding: 2px 3px;
+        }
 
         /*
          * Subject names are long phrases that would need a very wide column
@@ -47,6 +63,9 @@
          * layout and keeping the whole sheet on one page.
          */
         table.marks thead tr.subject-row th { height: 180px; }
+        table.marks thead tr.component-row th { height: 24px; }
+        table.info thead tr.top-row th { height: 180px; border-bottom: none; }
+        table.info thead tr.bottom-row th { height: 24px; border-top: none; }
         .subject-rotate {
             display: block;
             width: 150px;
@@ -102,18 +121,22 @@
     <div class="sheet-wrap">
         <table class="info" style="width: {{ $idColWidth + $nameColWidth + $rollColWidth }}px;">
             <thead>
-                <tr>
-                    <th style="width: {{ $idColWidth }}px;" rowspan="2">Student ID</th>
-                    <th style="width: {{ $nameColWidth }}px;" rowspan="2">Name</th>
-                    <th style="width: {{ $rollColWidth }}px;" rowspan="2">Roll</th>
+                <tr class="top-row">
+                    <th style="width: {{ $idColWidth }}px;">Student ID</th>
+                    <th style="width: {{ $nameColWidth }}px;">Name</th>
+                    <th style="width: {{ $rollColWidth }}px;">Roll</th>
                 </tr>
-                <tr class="subject-row"></tr>
+                <tr class="bottom-row">
+                    <th style="width: {{ $idColWidth }}px;"></th>
+                    <th style="width: {{ $nameColWidth }}px;"></th>
+                    <th style="width: {{ $rollColWidth }}px;"></th>
+                </tr>
             </thead>
             <tbody>
                 @foreach ($rows as $row)
                     <tr>
                         <td style="width: {{ $idColWidth }}px;">{{ $row['student']->admission_number ?? $row['student']->id }}</td>
-                        <td class="name" style="width: {{ $nameColWidth }}px;">{{ $row['student']->name }}</td>
+                        <td class="name" style="width: {{ $nameColWidth }}px;"><span class="name-clip">{{ \Illuminate\Support\Str::limit($row['student']->name, 46) }}</span></td>
                         <td style="width: {{ $rollColWidth }}px;">{{ $row['student']->roll }}</td>
                     </tr>
                 @endforeach
@@ -133,19 +156,24 @@
                             <span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span>
                         </th>
                     @endforeach
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Total Mark</span></th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">GPA</span></th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Letter Grade</span></th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Position</span></th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Attendance</span></th>
+                    <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Total Mark</span></th>
+                    <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">GPA</span></th>
+                    <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Letter Grade</span></th>
+                    <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Position</span></th>
+                    <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Attendance</span></th>
                 </tr>
-                <tr>
+                <tr class="component-row">
                     @foreach ($subjectColumns as $column)
                         @foreach ($column['components'] as $component)
                             <th style="width: {{ $wideColWidth }}px;">{{ $component->shortCode?->name ?? '-' }}</th>
                         @endforeach
                         <th style="width: {{ $wideColWidth }}px;">Total</th>
                     @endforeach
+                    <th style="width: {{ $summaryColWidth }}px;"></th>
+                    <th style="width: {{ $summaryColWidth }}px;"></th>
+                    <th style="width: {{ $summaryColWidth }}px;"></th>
+                    <th style="width: {{ $summaryColWidth }}px;"></th>
+                    <th style="width: {{ $summaryColWidth }}px;"></th>
                 </tr>
             </thead>
             <tbody>
