@@ -75,11 +75,11 @@
     </div>
 
     @php
-        $idColWidth = 36;
-        $nameColWidth = 140;
-        $rollColWidth = 24;
-        $wideColWidth = 20;
-        $summaryColWidth = 32;
+        $idColWidth = 34;
+        $nameColWidth = 128;
+        $rollColWidth = 22;
+        $wideColWidth = 18;
+        $summaryColWidth = 46;
     @endphp
 
     <div class="sheet-wrap">
@@ -104,10 +104,11 @@
         </table>
 
         @php
-            $marksColCount = $subjectColumns->sum(fn ($column) => $column['components']->count() + 1) + 5;
+            $marksDataColCount = $subjectColumns->sum(fn ($column) => $column['components']->count() + 1);
+            $marksTableWidth = $marksDataColCount * $wideColWidth + 5 * $summaryColWidth;
         @endphp
 
-        <table class="marks" style="width: {{ $marksColCount * $wideColWidth }}px;">
+        <table class="marks" style="width: {{ $marksTableWidth }}px;">
             <thead>
                 <tr class="subject-row">
                     @foreach ($subjectColumns as $column)
@@ -115,9 +116,9 @@
                             <span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span>
                         </th>
                     @endforeach
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Total<br>Mark</th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Total Mark</th>
                     <th rowspan="2" style="width: {{ $summaryColWidth }}px;">GPA</th>
-                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Letter<br>Grade</th>
+                    <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Letter Grade</th>
                     <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Position</th>
                     <th rowspan="2" style="width: {{ $summaryColWidth }}px;">Attendance</th>
                 </tr>
