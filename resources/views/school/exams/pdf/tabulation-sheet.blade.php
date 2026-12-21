@@ -6,94 +6,86 @@
         @page { margin: 5mm; }
         body { font-family: sans-serif; font-size: 9px; color: #1f2937; margin: 0; }
 
-        .frame { border: 2px solid #000; padding: 6px; page-break-inside: avoid; }
-
         .school-name { text-align: center; font-size: 20px; font-weight: bold; }
         .school-addr { text-align: center; font-size: 11px; color: #444; margin-top: 1px; }
         .sheet-title { text-align: center; font-size: 15px; font-weight: bold; margin-top: 2px; }
 
-        .meta-row { margin-top: 6px; font-size: 11px; }
+        .meta-row { margin-top: 6px; margin-bottom: 6px; font-size: 11px; }
         .meta-row span { margin-right: 26px; }
         .meta-row b { margin-right: 4px; }
 
         /*
-         * DomPDF's fixed-layout table engine does not keep an explicitly-wide
-         * column honest once a table has a lot of columns of very different
-         * widths - it progressively squeezes every column, including wide
-         * ones, as column count grows (even with percentage-based widths).
-         * So the Student ID/Name/Roll block and the subject-marks block are
-         * rendered as two separate tables, floated side by side with
-         * identical fixed row heights and no gap between them, so they read
-         * as one continuous bordered table while each table's own columns
-         * (either all-wide-text or all-narrow data) size correctly.
-         *
-         * A single floated pair can only hold rows that fit on one page -
-         * DomPDF does not keep two independently floated tables in sync
-         * across a page break - so the student list is split into fixed-size
-         * page batches, each with its own floated pair and its own repeated
-         * header, with a page break forced between batches.
+         * This is a SINGLE table, not two tables floated side by side.
+         * table-layout:fixed forces DomPDF to rescale every column's width
+         * to make the declared widths add up, and it does that rescale
+         * unevenly once there are a lot of narrow data columns next to one
+         * wide text column - the wide column (Name) gets squeezed down to
+         * a sliver and its text wraps letter by letter. Leaving the table
+         * in its default auto layout lets every column size itself from
+         * its own content/declared width instead, and it also lets DomPDF
+         * repeat the <thead> natively on every page, so there is no need
+         * for manual row-batching or page-break bookkeeping.
          */
-        .sheet-wrap { margin-top: 6px; }
-        .clearfix { clear: both; }
-        table.info, table.marks { float: left; border-collapse: collapse; table-layout: fixed; }
-        table.info th, table.info td, table.marks th, table.marks td {
+        table.sheet { border-collapse: collapse; width: 100%; border: 2px solid #000; }
+        table.sheet th, table.sheet td {
             border: 1px solid #555; padding: 2px 3px; text-align: center; vertical-align: middle;
-            word-wrap: break-word; font-size: 9px;
+            white-space: nowrap; font-size: 9px;
         }
-        table.info thead th, table.marks thead th { background: #eef2ff; font-weight: bold; }
-        table.info td.name { text-align: left; padding: 0; }
-        table.info tbody td, table.info tbody th { height: 24px; }
-        table.marks tbody td { height: 24px; padding: 0; }
-
-        /*
-         * Same overflow risk as the Name column: a value that doesn't fit
-         * its narrow column (e.g. a wrapped "Absent") would wrap onto
-         * multiple lines and grow that row taller than 24px, drifting this
-         * table out of sync with the fixed-height Name table floated next
-         * to it. Clamp every marks cell to the same fixed-height clip.
-         */
-        .cell-clip {
-            display: block;
-            height: 24px;
-            overflow: hidden;
-            line-height: 20px;
-        }
-
-        /*
-         * A cell's CSS height is only a minimum in DomPDF's table layout -
-         * a cell will still grow taller to fit a long wrapped name, which
-         * would push every later row in the Name table out of alignment
-         * with the (short, numeric) marks table floated next to it. Clamping
-         * the name to an inner block with a fixed height and overflow:hidden
-         * keeps every body row exactly 24px tall in both tables.
-         */
-        .name-clip {
-            display: block;
-            height: 24px;
-            overflow: hidden;
-            line-height: 11px;
-            padding: 2px 3px;
-        }
+        table.sheet thead th { background: #eef2ff; font-weight: bold; }
+        table.sheet td.name { text-align: left; white-space: normal; }
+        table.sheet tbody td { height: 24px; }
 
         /*
          * Subject names and their CQ/MCQ/Practical/Total sub-column labels
          * are rotated 90 degrees so every heading reads the same way - top
          * to bottom in a single line - no matter how narrow its column is.
+         * Without table-layout:fixed, DomPDF sizes every column from its
+         * content's actual layout box - and a `transform: rotate()` only
+         * repaints a box, it does not shrink the horizontal space that box
+         * reserves before rotation. A plain rotated span 180px wide would
+         * therefore force every subject column to reserve 180px of real
+         * width even though it only *looks* like a thin vertical strip,
+         * blowing the whole table far past the page. Taking the rotated
+         * span out of layout with position:absolute (anchored to its th,
+         * which is position:relative) means it paints over the header row
+         * without contributing to the column's width at all - the column's
+         * width is then driven only by its narrow body cells below it.
          */
-        table.marks thead tr.subject-row th { height: 210px; }
-        table.marks thead tr.component-row th { height: 60px; }
-        table.info thead tr.top-row th { height: 210px; border-bottom: none; }
-        table.info thead tr.bottom-row th { height: 60px; border-top: none; }
+        table.sheet thead tr.subject-row th { height: 190px; }
+        table.sheet thead tr.component-row th { height: 55px; }
+        table.sheet thead tr.id-row th { border-bottom: none; }
+
+        /*
+         * DomPDF does not resolve position:absolute correctly when its
+         * containing block is a table cell itself - the element escapes
+         * and paints near the page origin instead of inside the cell. A
+         * plain, non-table <div> wrapper placed inside the <th> and marked
+         * position:relative gives the absolutely-positioned rotated span a
+         * containing block DomPDF handles correctly, so it paints inside
+         * its own header cell instead of leaking onto the page.
+         *
+         * Once the rotated span is absolutely positioned it no longer
+         * contributes any in-flow height either, so the row collapses to
+         * almost nothing unless something in-flow still reserves the
+         * header row's height - that's this wrapper: a sliver (2px) wide
+         * so it barely affects column width, but exactly as tall as its
+         * row needs to be so the header doesn't collapse under the
+         * rotated text that's now just painted on top of it.
+         */
+        .rotate-wrap { position: relative; width: 2px; }
+        table.sheet thead tr.subject-row .rotate-wrap { height: 190px; }
+        table.sheet thead tr.component-row .rotate-wrap { height: 55px; }
+        table.sheet thead tr.id-row .rotate-wrap { height: 245px; }
         .subject-rotate {
             display: block;
-            width: 200px;
+            width: 180px;
             white-space: nowrap;
             overflow: hidden;
             transform: rotate(-90deg);
             transform-origin: left top;
-            position: relative;
-            left: 18px;
-            top: 100px;
+            position: absolute;
+            left: 16px;
+            top: 185px;
         }
 
         /*
@@ -105,134 +97,111 @@
          */
         .summary-rotate {
             display: block;
-            width: 150px;
+            width: 130px;
             white-space: nowrap;
             overflow: hidden;
             transform: rotate(-90deg);
             transform-origin: left top;
-            position: relative;
-            left: 7px;
-            top: 100px;
+            position: absolute;
+            left: 6px;
+            top: 188px;
         }
         .component-rotate {
             display: block;
-            width: 50px;
+            width: 45px;
             white-space: nowrap;
             overflow: hidden;
             transform: rotate(-90deg);
             transform-origin: left top;
-            position: relative;
+            position: absolute;
             left: 2px;
-            top: 45px;
+            top: 50px;
         }
 
-        .footer { text-align: right; font-size: 9.5px; color: #555; margin-top: 4px; clear: both; }
+        .footer { text-align: right; font-size: 9.5px; color: #555; margin-top: 4px; }
     </style>
 </head>
 <body>
+    <div class="school-name">{{ strtoupper($school->name) }}</div>
+    <div class="school-addr">{{ $school->address }}</div>
+    <div class="sheet-title">Tabulation Sheet - {{ $exam->academicYear?->name ?? now()->year }}</div>
+    <div class="meta-row">
+        <span><b>Year:</b>{{ $exam->academicYear?->name ?? now()->year }}</span>
+        <span><b>Class:</b>{{ $section->schoolClass?->name }}</span>
+        <span><b>Section:</b>{{ $section->name }}</span>
+        <span><b>Shift:</b>{{ $section->shift?->name ?? 'N/A' }}</span>
+        <span><b>Exam:</b>{{ $exam->name }}</span>
+    </div>
+
     @php
         $idColWidth = 34;
-        $nameColWidth = 128;
+        $nameColWidth = 120;
         $rollColWidth = 22;
         $wideColWidth = 18;
-        $summaryColWidth = 26;
-        $rowBatches = $rows->chunk(8);
+        $summaryColWidth = 24;
     @endphp
 
-    @foreach ($rowBatches as $batch)
-        <div class="frame">
-        <div class="school-name">{{ strtoupper($school->name) }}</div>
-        <div class="school-addr">{{ $school->address }}</div>
-        <div class="sheet-title">Tabulation Sheet - {{ $exam->academicYear?->name ?? now()->year }}</div>
-        <div class="meta-row">
-            <span><b>Year:</b>{{ $exam->academicYear?->name ?? now()->year }}</span>
-            <span><b>Class:</b>{{ $section->schoolClass?->name }}</span>
-            <span><b>Section:</b>{{ $section->name }}</span>
-            <span><b>Shift:</b>{{ $section->shift?->name ?? 'N/A' }}</span>
-            <span><b>Exam:</b>{{ $exam->name }}</span>
-        </div>
-
-        <div class="sheet-wrap">
-            <table class="info" style="width: {{ $idColWidth + $nameColWidth + $rollColWidth }}px;">
-                <thead>
-                    <tr class="top-row">
-                        <th style="width: {{ $idColWidth }}px;">Student ID</th>
-                        <th style="width: {{ $nameColWidth }}px;">Name</th>
-                        <th style="width: {{ $rollColWidth }}px;">Roll</th>
-                    </tr>
-                    <tr class="bottom-row">
-                        <th style="width: {{ $idColWidth }}px;"></th>
-                        <th style="width: {{ $nameColWidth }}px;"></th>
-                        <th style="width: {{ $rollColWidth }}px;"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($batch as $row)
-                        <tr>
-                            <td style="width: {{ $idColWidth }}px;">{{ $row['student']->admission_number ?? $row['student']->id }}</td>
-                            <td class="name" style="width: {{ $nameColWidth }}px;"><span class="name-clip">{{ \Illuminate\Support\Str::limit($row['student']->name ?: '(No Name)', 46) }}</span></td>
-                            <td style="width: {{ $rollColWidth }}px;">{{ $row['student']->roll }}</td>
-                        </tr>
+    <table class="sheet">
+        <colgroup>
+            <col style="width: {{ $idColWidth }}px;">
+            <col style="width: {{ $nameColWidth }}px;">
+            <col style="width: {{ $rollColWidth }}px;">
+            @foreach ($subjectColumns as $column)
+                @for ($i = 0; $i < $column['components']->count() + 1; $i++)
+                    <col style="width: {{ $wideColWidth }}px;">
+                @endfor
+            @endforeach
+            @for ($i = 0; $i < 5; $i++)
+                <col style="width: {{ $summaryColWidth }}px;">
+            @endfor
+        </colgroup>
+        <thead>
+            <tr class="id-row">
+                <th rowspan="2">Student ID</th>
+                <th rowspan="2">Name</th>
+                <th rowspan="2">Roll</th>
+                @foreach ($subjectColumns as $column)
+                    <th colspan="{{ $column['components']->count() + 1 }}">
+                        <div class="rotate-wrap"><span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span></div>
+                    </th>
+                @endforeach
+                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Total Mark</span></div></th>
+                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">GPA</span></div></th>
+                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Letter Grade</span></div></th>
+                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Position</span></div></th>
+                <th rowspan="2"><div class="rotate-wrap"><span class="summary-rotate">Attendance</span></div></th>
+            </tr>
+            <tr class="component-row">
+                @foreach ($subjectColumns as $column)
+                    @foreach ($column['components'] as $component)
+                        <th><div class="rotate-wrap"><span class="component-rotate">{{ $component->shortCode?->name ?? '-' }}</span></div></th>
                     @endforeach
-                </tbody>
-            </table>
-
-            @php
-                $marksDataColCount = $subjectColumns->sum(fn ($column) => $column['components']->count() + 1);
-                $marksTableWidth = $marksDataColCount * $wideColWidth + 5 * $summaryColWidth;
-            @endphp
-
-            <table class="marks" style="width: {{ $marksTableWidth }}px;">
-                <thead>
-                    <tr class="subject-row">
-                        @foreach ($subjectColumns as $column)
-                            <th colspan="{{ $column['components']->count() + 1 }}">
-                                <span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span>
-                            </th>
+                    <th><div class="rotate-wrap"><span class="component-rotate">Total</span></div></th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($rows as $row)
+                <tr>
+                    <td>{{ $row['student']->admission_number ?? $row['student']->id }}</td>
+                    <td class="name">{{ \Illuminate\Support\Str::limit($row['student']->name ?: '(No Name)', 46) }}</td>
+                    <td>{{ $row['student']->roll }}</td>
+                    @foreach ($row['subjectData'] as $subject)
+                        @foreach ($subject['components'] as $value)
+                            <td>{{ $subject['is_absent'] ? '-' : $value }}</td>
                         @endforeach
-                        <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Total Mark</span></th>
-                        <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">GPA</span></th>
-                        <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Letter Grade</span></th>
-                        <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Position</span></th>
-                        <th style="width: {{ $summaryColWidth }}px;"><span class="summary-rotate">Attendance</span></th>
-                    </tr>
-                    <tr class="component-row">
-                        @foreach ($subjectColumns as $column)
-                            @foreach ($column['components'] as $component)
-                                <th style="width: {{ $wideColWidth }}px;"><span class="component-rotate">{{ $component->shortCode?->name ?? '-' }}</span></th>
-                            @endforeach
-                            <th style="width: {{ $wideColWidth }}px;"><span class="component-rotate">Total</span></th>
-                        @endforeach
-                        <th style="width: {{ $summaryColWidth }}px;"></th>
-                        <th style="width: {{ $summaryColWidth }}px;"></th>
-                        <th style="width: {{ $summaryColWidth }}px;"></th>
-                        <th style="width: {{ $summaryColWidth }}px;"></th>
-                        <th style="width: {{ $summaryColWidth }}px;"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($batch as $row)
-                        <tr>
-                            @foreach ($row['subjectData'] as $subject)
-                                @foreach ($subject['components'] as $value)
-                                    <td style="width: {{ $wideColWidth }}px;"><span class="cell-clip">{{ $subject['is_absent'] ? '-' : $value }}</span></td>
-                                @endforeach
-                                <td style="width: {{ $wideColWidth }}px;"><span class="cell-clip">{{ $subject['is_absent'] ? '-' : $subject['total'] }}</span></td>
-                            @endforeach
-                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['total_obtained'] ?? 0 }}</span></td>
-                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['gpa'] ?? 0 }}</span></td>
-                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['grade']?->name ?? 'F' }}</span></td>
-                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['position'] ?? '-' }}</span></td>
-                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['attendance'] }}</span></td>
-                        </tr>
+                        <td>{{ $subject['is_absent'] ? '-' : $subject['total'] }}</td>
                     @endforeach
-                </tbody>
-            </table>
-            <div class="clearfix"></div>
-        </div>
+                    <td>{{ $row['result']['total_obtained'] ?? 0 }}</td>
+                    <td>{{ $row['result']['gpa'] ?? 0 }}</td>
+                    <td>{{ $row['result']['grade']?->name ?? 'F' }}</td>
+                    <td>{{ $row['result']['position'] ?? '-' }}</td>
+                    <td>{{ $row['attendance'] }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
 
-        <div class="footer">SaaS School Management</div>
-        </div>
-    @endforeach
+    <div class="footer">SaaS School Management</div>
 </body>
 </html>
