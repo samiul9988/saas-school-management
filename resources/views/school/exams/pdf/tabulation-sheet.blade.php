@@ -43,7 +43,21 @@
         table.info thead th, table.marks thead th { background: #eef2ff; font-weight: bold; }
         table.info td.name { text-align: left; padding: 0; }
         table.info tbody td, table.info tbody th { height: 24px; }
-        table.marks tbody td { height: 24px; }
+        table.marks tbody td { height: 24px; padding: 0; }
+
+        /*
+         * Same overflow risk as the Name column: a value that doesn't fit
+         * its narrow column (e.g. a wrapped "Absent") would wrap onto
+         * multiple lines and grow that row taller than 24px, drifting this
+         * table out of sync with the fixed-height Name table floated next
+         * to it. Clamp every marks cell to the same fixed-height clip.
+         */
+        .cell-clip {
+            display: block;
+            height: 24px;
+            overflow: hidden;
+            line-height: 20px;
+        }
 
         /*
          * A cell's CSS height is only a minimum in DomPDF's table layout -
@@ -201,15 +215,15 @@
                         <tr>
                             @foreach ($row['subjectData'] as $subject)
                                 @foreach ($subject['components'] as $value)
-                                    <td style="width: {{ $wideColWidth }}px;">{{ $subject['is_absent'] ? '-' : $value }}</td>
+                                    <td style="width: {{ $wideColWidth }}px;"><span class="cell-clip">{{ $subject['is_absent'] ? '-' : $value }}</span></td>
                                 @endforeach
-                                <td style="width: {{ $wideColWidth }}px;">{{ $subject['is_absent'] ? 'Absent' : $subject['total'] }}</td>
+                                <td style="width: {{ $wideColWidth }}px;"><span class="cell-clip">{{ $subject['is_absent'] ? '-' : $subject['total'] }}</span></td>
                             @endforeach
-                            <td style="width: {{ $summaryColWidth }}px;">{{ $row['result']['total_obtained'] ?? 0 }}</td>
-                            <td style="width: {{ $summaryColWidth }}px;">{{ $row['result']['gpa'] ?? 0 }}</td>
-                            <td style="width: {{ $summaryColWidth }}px;">{{ $row['result']['grade']?->name ?? 'F' }}</td>
-                            <td style="width: {{ $summaryColWidth }}px;">{{ $row['result']['position'] ?? '-' }}</td>
-                            <td style="width: {{ $summaryColWidth }}px;">{{ $row['attendance'] }}</td>
+                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['total_obtained'] ?? 0 }}</span></td>
+                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['gpa'] ?? 0 }}</span></td>
+                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['grade']?->name ?? 'F' }}</span></td>
+                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['result']['position'] ?? '-' }}</span></td>
+                            <td style="width: {{ $summaryColWidth }}px;"><span class="cell-clip">{{ $row['attendance'] }}</span></td>
                         </tr>
                     @endforeach
                 </tbody>
