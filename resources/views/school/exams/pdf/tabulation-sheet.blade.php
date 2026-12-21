@@ -33,103 +33,34 @@
         }
         table.sheet thead tr { background: #eef2ff; }
         table.sheet thead th { font-weight: bold; }
-
-        /*
-         * DomPDF paints a table cell's own CSS background in a separate
-         * pass from its content, and for a header cell that holds the
-         * absolutely-positioned rotated text, that per-cell background
-         * pass can land on top of the text and blank it out (only
-         * noticeable once there are enough columns - a handful of header
-         * cells would go invisible while their neighbours rendered fine).
-         * Painting the background on the row instead of each individual
-         * cell avoids that per-cell pass entirely.
-         */
-        table.sheet thead th.rotate-cell { vertical-align: top; }
         table.sheet td.name { text-align: left; white-space: normal; }
         table.sheet tbody td { height: 24px; }
 
         /*
          * Subject names and their CQ/MCQ/Practical/Total sub-column labels
-         * are rotated 90 degrees so every heading reads the same way - top
-         * to bottom in a single line - no matter how narrow its column is.
-         * Without table-layout:fixed, DomPDF sizes every column from its
-         * content's actual layout box - and a `transform: rotate()` only
-         * repaints a box, it does not shrink the horizontal space that box
-         * reserves before rotation. A plain rotated span 180px wide would
-         * therefore force every subject column to reserve 180px of real
-         * width even though it only *looks* like a thin vertical strip,
-         * blowing the whole table far past the page. Taking the rotated
-         * span out of layout with position:absolute (anchored to its th,
-         * which is position:relative) means it paints over the header row
-         * without contributing to the column's width at all - the column's
-         * width is then driven only by its narrow body cells below it.
-         */
-        table.sheet thead tr.subject-row th { height: 190px; }
-        table.sheet thead tr.component-row th { height: 55px; }
-        table.sheet thead tr.id-row th { border-bottom: none; }
-
-        /*
-         * DomPDF does not resolve position:absolute correctly when its
-         * containing block is a table cell itself - the element escapes
-         * and paints near the page origin instead of inside the cell. A
-         * plain, non-table <div> wrapper placed inside the <th> and marked
-         * position:relative gives the absolutely-positioned rotated span a
-         * containing block DomPDF handles correctly, so it paints inside
-         * its own header cell instead of leaking onto the page.
+         * need to read top-to-bottom in a single line no matter how narrow
+         * their column is, so each one is a pre-rotated PNG (built in
+         * RotatedLabelImage) rather than a CSS-rotated <span>.
          *
-         * Once the rotated span is absolutely positioned it no longer
-         * contributes any in-flow height either, so the row collapses to
-         * almost nothing unless something in-flow still reserves the
-         * header row's height - that's this wrapper: a sliver (2px) wide
-         * so it barely affects column width, but exactly as tall as its
-         * row needs to be so the header doesn't collapse under the
-         * rotated text that's now just painted on top of it.
+         * A CSS `transform: rotate()` only repaints a box - it doesn't
+         * shrink the horizontal space that box reserves before rotation -
+         * so a rotated span wide enough to hold a long subject name would
+         * force that column far wider than it should be unless taken out
+         * of flow with position:absolute. DomPDF's handling of absolutely
+         * positioned descendants inside table cells isn't reliable once a
+         * row has this many columns: it has been observed to paint a
+         * handful of labels on top of each other, or hide a label behind
+         * a sibling cell's background, with no pattern a page author can
+         * predict or work around from CSS alone.
+         *
+         * A plain <img> sidesteps all of that: its width/height are the
+         * already-rotated pixel dimensions, so it's ordinary in-flow
+         * content - the column sizes to its real (narrow) width exactly
+         * like any other cell, and the header row sizes to its real
+         * (tall) height, with no special positioning involved at all.
          */
-        .rotate-wrap { position: relative; width: 2px; }
-        table.sheet thead tr.subject-row .rotate-wrap { height: 190px; }
-        table.sheet thead tr.component-row .rotate-wrap { height: 55px; }
-        table.sheet thead tr.id-row .rotate-wrap { height: 245px; }
-        .subject-rotate {
-            display: block;
-            width: 180px;
-            white-space: nowrap;
-            overflow: hidden;
-            transform: rotate(-90deg);
-            transform-origin: left top;
-            position: absolute;
-            left: 16px;
-            top: 185px;
-        }
-
-        /*
-         * The summary headers (Total Mark, GPA, ...) and the component
-         * labels (CQ, MCQ, ...) sit in single, narrower columns than the
-         * subject headers above, so the rotated text needs a smaller
-         * horizontal offset to stay centred within its own column instead
-         * of bleeding into the next one.
-         */
-        .summary-rotate {
-            display: block;
-            width: 130px;
-            white-space: nowrap;
-            overflow: hidden;
-            transform: rotate(-90deg);
-            transform-origin: left top;
-            position: absolute;
-            left: 8px;
-            top: 188px;
-        }
-        .component-rotate {
-            display: block;
-            width: 45px;
-            white-space: nowrap;
-            overflow: hidden;
-            transform: rotate(-90deg);
-            transform-origin: left top;
-            position: absolute;
-            left: 4px;
-            top: 50px;
-        }
+        table.sheet thead th.rotate-cell { vertical-align: bottom; }
+        table.sheet thead th.rotate-cell img { display: block; margin: 0 auto; }
 
         .footer { text-align: right; font-size: 9.5px; color: #555; margin-top: 4px; }
     </style>
@@ -175,21 +106,25 @@
                 <th rowspan="2">Roll</th>
                 @foreach ($subjectColumns as $column)
                     <th class="rotate-cell" colspan="{{ $column['components']->count() + 1 }}">
-                        <div class="rotate-wrap"><span class="subject-rotate">{{ $column['examSubject']->subject?->name }}</span></div>
+                        <img src="{{ \App\Support\RotatedLabelImage::dataUri($column['examSubject']->subject?->name ?? '') }}" alt="">
                     </th>
                 @endforeach
                 @foreach (['Total Mark', 'GPA', 'Letter Grade', 'Position', 'Attendance'] as $summaryLabel)
                     <th class="rotate-cell" rowspan="2">
-                        <div class="rotate-wrap"><span class="summary-rotate">{{ $summaryLabel }}</span></div>
+                        <img src="{{ \App\Support\RotatedLabelImage::dataUri($summaryLabel) }}" alt="">
                     </th>
                 @endforeach
             </tr>
             <tr class="component-row">
                 @foreach ($subjectColumns as $column)
                     @foreach ($column['components'] as $component)
-                        <th class="rotate-cell"><div class="rotate-wrap"><span class="component-rotate">{{ $component->shortCode?->name ?? '-' }}</span></div></th>
+                        <th class="rotate-cell">
+                            <img src="{{ \App\Support\RotatedLabelImage::dataUri($component->shortCode?->name ?? '-') }}" alt="">
+                        </th>
                     @endforeach
-                    <th class="rotate-cell"><div class="rotate-wrap"><span class="component-rotate">Total</span></div></th>
+                    <th class="rotate-cell">
+                        <img src="{{ \App\Support\RotatedLabelImage::dataUri('Total') }}" alt="">
+                    </th>
                 @endforeach
             </tr>
         </thead>
