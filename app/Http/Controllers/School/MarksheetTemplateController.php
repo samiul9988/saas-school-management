@@ -31,11 +31,10 @@ class MarksheetTemplateController extends Controller
         $school = Auth::user()->school;
         // A preview shows one grading scale, the way a real mark sheet does -
         // the school-wide scale if there is one, otherwise the first class's.
-        $grades = Grade::whereNull('school_class_id')->orderByDesc('min_percent')->get();
+        $grades = Grade::scaleFor(null);
 
         if ($grades->isEmpty()) {
-            $firstGradedClassId = Grade::whereNotNull('school_class_id')->min('school_class_id');
-            $grades = Grade::where('school_class_id', $firstGradedClassId)->orderByDesc('min_percent')->get();
+            $grades = Grade::scaleFor(Grade::whereNotNull('school_class_id')->min('school_class_id'));
         }
 
         $subjectRows = [

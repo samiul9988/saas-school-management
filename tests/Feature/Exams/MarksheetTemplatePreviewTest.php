@@ -68,4 +68,23 @@ class MarksheetTemplatePreviewTest extends TestCase
             ->assertSee('Golden')
             ->assertDontSee('80-100');
     }
+
+    public function test_preview_lists_each_grade_once_when_the_school_wide_scale_is_stored_more_than_once(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+
+        foreach (range(1, 3) as $copy) {
+            foreach (Grade::STANDARD_GRADES as $name => $band) {
+                Grade::create(['school_id' => $admin->school_id, 'name' => $name, 'min_percent' => $band['min'], 'max_percent' => $band['max'], 'grade_point' => $band['point']]);
+            }
+        }
+
+        $html = $this->actingAs($admin)
+            ->get(route('school.exam-configuration.marksheet-template.preview', 3))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '80-100'));
+        $this->assertSame(1, substr_count($html, '0-32'));
+    }
 }

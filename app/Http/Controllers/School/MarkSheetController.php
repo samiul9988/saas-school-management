@@ -50,8 +50,7 @@ class MarkSheetController extends Controller
 
         $templateConfig = MarksheetTemplateConfig::where('school_class_id', $section->school_class_id)->first();
         $templateNumber = $templateConfig->template_number ?? 1;
-        $classGrades = Grade::where('school_class_id', $section->school_class_id)->orderByDesc('min_percent')->get();
-        $grades = $classGrades->isNotEmpty() ? $classGrades : Grade::whereNull('school_class_id')->orderByDesc('min_percent')->get();
+        $grades = Grade::scaleFor($section->school_class_id);
 
         $examSubjects = $exam->examSubjects()->where('school_class_id', $section->school_class_id)->with('subject', 'marks.components.subjectComponent.shortCode')->get();
 

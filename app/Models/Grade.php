@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 class Grade extends Model
 {
@@ -32,6 +33,26 @@ class Grade extends Model
     public function schoolClass(): BelongsTo
     {
         return $this->belongsTo(SchoolClass::class);
+    }
+
+    /**
+     * The grading scale to print for a class: its own scale if it has one,
+     * otherwise the school-wide scale. Each grade is listed once even if the
+     * table holds duplicate copies of a band.
+     *
+     * @return Collection<int, self>
+     */
+    public static function scaleFor(?int $schoolClassId): Collection
+    {
+        $classScale = $schoolClassId
+            ? static::where('school_class_id', $schoolClassId)->orderByDesc('min_percent')->get()
+            : collect();
+
+        $scale = $classScale->isNotEmpty()
+            ? $classScale
+            : static::whereNull('school_class_id')->orderByDesc('min_percent')->get();
+
+        return $scale->unique('name')->values();
     }
 
     /**
