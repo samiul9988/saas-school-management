@@ -3,12 +3,20 @@
 namespace App\Support;
 
 use App\Models\Exam;
+use App\Models\ExamSubject;
 use App\Models\Grade;
+use App\Models\Mark;
 use App\Models\Student;
 use Illuminate\Support\Collection;
 
 class ResultCalculator
 {
+    /**
+     * Pass threshold, as a percentage of a subject's full marks, used when
+     * none of the subject's components has its own pass mark configured.
+     */
+    public const DEFAULT_PASS_PERCENT = 33;
+
     /**
      * Compute subject-level and aggregate exam results for a set of students in one class.
      * Returns a keyed collection (student_id => result array).
@@ -17,7 +25,7 @@ class ResultCalculator
     {
         $examSubjects = $exam->examSubjects()
             ->where('school_class_id', $schoolClassId)
-            ->with('marks')
+            ->with(['marks.components', 'subject.components'])
             ->get();
 
         return $students->mapWithKeys(function (Student $student) use ($examSubjects, $schoolClassId) {
@@ -35,7 +43,7 @@ class ResultCalculator
                 $totalFull += (float) $examSubject->full_marks;
                 $totalObtained += $obtained;
 
-                $subjectPassed = ! $isAbsent && $obtained >= $examSubject->pass_marks;
+                $subjectPassed = self::subjectPassed($examSubject, $mark, $examSubject->subject?->components ?? collect());
 
                 if (! $subjectPassed) {
                     $hasFailed = true;
@@ -49,8 +57,7 @@ class ResultCalculator
             $percentage = $totalFull > 0 ? round(($totalObtained / $totalFull) * 100, 2) : 0;
             $gpa = $hasFailed ? 0 : round(array_sum($gradePoints) / max(count($gradePoints), 1), 2);
             $grade = $hasFailed
-                ? Grade::where('grade_point', 0)->where('school_class_id', $schoolClassId)->first()
-                    ?? Grade::where('grade_point', 0)->whereNull('school_class_id')->first()
+                ? self::failingGrade($schoolClassId)
                 : Grade::forPercent($percentage, $schoolClassId);
 
             return [$student->id => [
@@ -64,6 +71,55 @@ class ResultCalculator
                 'failed_subjects_count' => $failedSubjectsCount,
             ]];
         });
+    }
+
+    /**
+     * Whether a student passed one subject.
+     *
+     * When any of the subject's components (CQ, MCQ, ...) has a pass mark
+     * configured, the student must reach the pass mark in every such
+     * component - failing any one of them fails the subject. When none
+     * has a pass mark, the subject is passed on the combined total
+     * reaching 33% of the subject's full marks.
+     */
+    public static function subjectPassed(ExamSubject $examSubject, ?Mark $mark, Collection $components): bool
+    {
+        if (! $mark || $mark->is_absent) {
+            return false;
+        }
+
+        $gatedComponents = $components->filter(fn ($component) => (float) $component->pass_mark > 0);
+
+        if ($gatedComponents->isNotEmpty()) {
+            return $gatedComponents->every(function ($component) use ($mark) {
+                $obtained = $mark->components->firstWhere('subject_component_id', $component->id)?->marks_obtained;
+
+                return (float) $obtained >= (float) $component->pass_mark;
+            });
+        }
+
+        return (float) $mark->marks_obtained >= (float) $examSubject->full_marks * self::DEFAULT_PASS_PERCENT / 100;
+    }
+
+    /**
+     * Grade for one subject: the class's failing grade when the subject is
+     * failed, otherwise the grade matching the subject's percentage.
+     */
+    public static function subjectGrade(ExamSubject $examSubject, ?Mark $mark, Collection $components, int $schoolClassId): ?Grade
+    {
+        if (! self::subjectPassed($examSubject, $mark, $components)) {
+            return self::failingGrade($schoolClassId);
+        }
+
+        $percent = $examSubject->full_marks > 0 ? ((float) $mark->marks_obtained / (float) $examSubject->full_marks) * 100 : 0;
+
+        return Grade::forPercent($percent, $schoolClassId);
+    }
+
+    private static function failingGrade(int $schoolClassId): ?Grade
+    {
+        return Grade::where('grade_point', 0)->where('school_class_id', $schoolClassId)->first()
+            ?? Grade::where('grade_point', 0)->whereNull('school_class_id')->first();
     }
 
     /**

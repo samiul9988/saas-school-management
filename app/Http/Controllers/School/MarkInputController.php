@@ -126,6 +126,7 @@ class MarkInputController extends Controller
         $students = collect();
         $marks = collect();
         $results = collect();
+        $subjectGrades = collect();
         $error = null;
 
         if ($request->filled(['section_id', 'exam_id', 'subject_id'])) {
@@ -175,19 +176,23 @@ class MarkInputController extends Controller
                 }
 
                 if ($examSubject && $students->isNotEmpty()) {
-                    // Overall exam grade/position (across all subjects), shown alongside
-                    // this subject's marks for quick reference while updating them.
+                    // Overall exam position (across all subjects), shown alongside
+                    // this subject's marks for quick reference while entering them.
                     $exam = Exam::findOrFail($data['exam_id']);
                     $results = ResultCalculator::assignPositions(
                         ResultCalculator::forExam($exam, $section->school_class_id, $students)
                     )->keyBy(fn ($row) => $row['student']->id);
+
+                    $subjectGrades = $students->mapWithKeys(fn ($student) => [
+                        $student->id => ResultCalculator::subjectGrade($examSubject, $marks->get($student->id), $components, $section->school_class_id),
+                    ]);
                 }
             }
         }
 
         return view('school.marks.input', compact(
             'sections', 'exams', 'subjects', 'shortCodes', 'groups',
-            'section', 'examSubject', 'components', 'students', 'marks', 'results', 'error', 'mode'
+            'section', 'examSubject', 'components', 'students', 'marks', 'results', 'subjectGrades', 'error', 'mode'
         ));
     }
 

@@ -222,7 +222,7 @@
                                 <td class="py-2 px-4">{{ $student->name }}</td>
                                 <td class="py-2 px-4">{{ $student->roll }}</td>
                                 @php $result = $results->get($student->id); @endphp
-                                <td class="py-2 px-4">{{ $result['grade']?->name ?? '-' }}</td>
+                                <td class="py-2 px-4">{{ $subjectGrades->get($student->id)?->name ?? '-' }}</td>
                                 @php
                                     $componentValues = $components->mapWithKeys(fn ($component) => [
                                         $component->id => old(
