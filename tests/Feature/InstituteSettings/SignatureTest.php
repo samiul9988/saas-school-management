@@ -73,6 +73,28 @@ class SignatureTest extends TestCase
         $this->assertStringNotContainsString('http', $html);
     }
 
+    public function test_signature_slot_shows_the_saved_title_instead_of_the_templates_default_label(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $this->actingAs($admin);
+
+        Signature::create(['school_id' => $admin->school_id, 'title' => 'HEAD TEACHER', 'position' => 'Admit Card Right', 'status' => 'active']);
+
+        $html = view('school.partials.signature-slot', ['position' => 'Admit Card Right', 'label' => 'Head Teacher'])->render();
+
+        $this->assertStringContainsString('>HEAD TEACHER<', $html);
+        $this->assertStringNotContainsString('>Head Teacher<', $html);
+    }
+
+    public function test_signature_slot_falls_back_to_the_templates_label_when_no_signature_is_configured(): void
+    {
+        $this->actingAs($this->makeSchoolAdmin());
+
+        $html = view('school.partials.signature-slot', ['position' => 'Admit Card Left', 'label' => 'Class Teacher'])->render();
+
+        $this->assertStringContainsString('>Class Teacher<', $html);
+    }
+
     public function test_position_must_be_one_of_the_predefined_options(): void
     {
         $admin = $this->makeSchoolAdmin();
