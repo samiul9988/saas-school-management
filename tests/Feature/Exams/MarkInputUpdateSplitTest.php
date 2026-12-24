@@ -137,7 +137,7 @@ class MarkInputUpdateSplitTest extends TestCase
 
         $this->actingAs($admin)->get(route('school.mark-update.index', $query))
             ->assertOk()
-            ->assertSeeInOrder(['Roll', 'Grade', 'WR', 'MCQ', 'Total'])
+            ->assertSeeInOrder(['Roll', 'Grade', 'Total', 'WR', 'MCQ'])
             ->assertDontSee('>Position<', false)
             ->assertSee('data-mark-total>87.5<', false);
     }
