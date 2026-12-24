@@ -34,6 +34,15 @@ class Signature extends Model
         return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
     }
 
+    /**
+     * Local filesystem path for embedding the image in a DomPDF document,
+     * which cannot fetch the image over HTTP from its public URL.
+     */
+    public function pdfImagePath(): ?string
+    {
+        return $this->image_path ? public_path('storage/'.$this->image_path) : null;
+    }
+
     public static function activeForPosition(string $position): ?self
     {
         return static::where('position', $position)

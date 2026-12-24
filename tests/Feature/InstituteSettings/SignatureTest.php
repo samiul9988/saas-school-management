@@ -54,6 +54,25 @@ class SignatureTest extends TestCase
         Storage::disk('public')->assertExists($signature->image_path);
     }
 
+    public function test_pdf_signature_slot_embeds_the_image_from_a_local_path_not_its_url(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $this->actingAs($admin);
+
+        Signature::create([
+            'school_id' => $admin->school_id,
+            'title' => 'Head Teacher',
+            'position' => 'Admit Card Right',
+            'image_path' => 'signatures/head.png',
+            'status' => 'active',
+        ]);
+
+        $html = view('school.partials.signature-slot', ['position' => 'Admit Card Right', 'label' => 'Head Teacher'])->render();
+
+        $this->assertStringContainsString('src="'.public_path('storage/signatures/head.png').'"', $html);
+        $this->assertStringNotContainsString('http', $html);
+    }
+
     public function test_position_must_be_one_of_the_predefined_options(): void
     {
         $admin = $this->makeSchoolAdmin();

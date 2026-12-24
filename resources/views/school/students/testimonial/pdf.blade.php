@@ -83,7 +83,7 @@
         <div class="sign-area">
             @php($__testimonialSignature = \App\Models\Signature::activeForPosition('Testimonial Left'))
             @if ($__testimonialSignature && $__testimonialSignature->imageUrl())
-                <img src="{{ $__testimonialSignature->imageUrl() }}" alt="" style="height: 30px;">
+                <img src="{{ $__testimonialSignature->pdfImagePath() }}" alt="" style="height: 30px;">
             @else
                 <div><div class="line"></div></div>
             @endif

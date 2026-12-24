@@ -80,7 +80,7 @@
         <div class="sign-area">
             @php($__tcSignature = \App\Models\Signature::activeForPosition('TC Right'))
             @if ($__tcSignature && $__tcSignature->imageUrl())
-                <img src="{{ $__tcSignature->imageUrl() }}" alt="" style="height: 30px;">
+                <img src="{{ $__tcSignature->pdfImagePath() }}" alt="" style="height: 30px;">
             @else
                 <div><div class="line"></div></div>
             @endif
