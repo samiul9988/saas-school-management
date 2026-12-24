@@ -49,25 +49,43 @@ class GradeController extends Controller
     }
 
     /**
-     * Bulk-sets a class's grading scale from the fixed A+..F standard bands:
-     * checked grades are created/updated for the class, unchecked ones are
+     * Bulk-sets a class's grading scale from the A+..F standard bands:
+     * checked grades are created/updated for the class using the (possibly
+     * edited) range the user submitted for each, unchecked ones are
      * removed, so the class's scale always matches the current selection.
      */
     public function classSetup(Request $request): RedirectResponse
     {
+        $standardNames = array_keys(Grade::STANDARD_GRADES);
+
         $data = $request->validate([
             'school_class_id' => ['required', 'exists:school_classes,id'],
             'grades' => ['array'],
-            'grades.*' => ['in:'.implode(',', array_keys(Grade::STANDARD_GRADES))],
+            'grades.*' => ['in:'.implode(',', $standardNames)],
+            'min_percent' => ['array'],
+            'max_percent' => ['array'],
         ]);
 
+        foreach ($standardNames as $name) {
+            $request->validate([
+                "min_percent.{$name}" => ['nullable', 'numeric', 'min:0', 'max:100'],
+                "max_percent.{$name}" => ['nullable', 'numeric', 'min:0', 'max:100', "gte:min_percent.{$name}"],
+            ]);
+        }
+
         $selected = $data['grades'] ?? [];
+        $minPercents = $request->input('min_percent', []);
+        $maxPercents = $request->input('max_percent', []);
 
         foreach (Grade::STANDARD_GRADES as $name => $band) {
             if (in_array($name, $selected, true)) {
                 Grade::updateOrCreate(
                     ['school_class_id' => $data['school_class_id'], 'name' => $name],
-                    ['min_percent' => $band['min'], 'max_percent' => $band['max'], 'grade_point' => $band['point']]
+                    [
+                        'min_percent' => $minPercents[$name] ?? $band['min'],
+                        'max_percent' => $maxPercents[$name] ?? $band['max'],
+                        'grade_point' => $band['point'],
+                    ]
                 );
             } else {
                 Grade::where('school_class_id', $data['school_class_id'])->where('name', $name)->delete();

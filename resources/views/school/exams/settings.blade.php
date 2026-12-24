@@ -1,4 +1,6 @@
-@php($activeTab = request('tab', 'exam'))
+@php
+    $activeTab = request('tab', 'exam');
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Initial Exam Setup') }}</h2>
@@ -244,12 +246,25 @@
                                 </thead>
                                 <tbody>
                                     @foreach (\App\Models\Grade::STANDARD_GRADES as $name => $band)
+                                        @php
+                                            $savedGrade = $selectedClassGradeRecords->get($name);
+                                            $minValue = old("min_percent.{$name}", $savedGrade ? (float) $savedGrade->min_percent : $band['min']);
+                                            $maxValue = old("max_percent.{$name}", $savedGrade ? (float) $savedGrade->max_percent : $band['max']);
+                                        @endphp
                                         <tr class="border-t">
                                             <td class="py-2 px-3">
                                                 <input type="checkbox" class="grade-checkbox" name="grades[]" value="{{ $name }}" @checked(in_array($name, $selectedClassGrades, true)) @disabled(! $selectedClassId)>
                                             </td>
                                             <td class="py-2 px-3">{{ $name }}</td>
-                                            <td class="py-2 px-3">{{ rtrim(rtrim(number_format($band['min'], 2), '0'), '.') }}-{{ rtrim(rtrim(number_format($band['max'], 2), '0'), '.') }}</td>
+                                            <td class="py-2 px-3">
+                                                <div class="flex items-center gap-1">
+                                                    <input type="number" step="0.01" min="0" max="100" name="min_percent[{{ $name }}]" value="{{ $minValue }}" class="w-20 border-gray-300 rounded-md shadow-sm text-sm py-1" @disabled(! $selectedClassId)>
+                                                    <span>-</span>
+                                                    <input type="number" step="0.01" min="0" max="100" name="max_percent[{{ $name }}]" value="{{ $maxValue }}" class="w-20 border-gray-300 rounded-md shadow-sm text-sm py-1" @disabled(! $selectedClassId)>
+                                                </div>
+                                                @error("min_percent.{$name}")<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                                @error("max_percent.{$name}")<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

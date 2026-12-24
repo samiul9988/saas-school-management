@@ -24,16 +24,17 @@ class ExamSettingsController extends Controller
         $shortCodeAssignments = ExamShortCodeAssignment::with('schoolClass', 'examShortCode')->orderBy('school_class_id')->orderBy('id')->get();
 
         $selectedClassId = $request->integer('school_class_id') ?: null;
-        $selectedClassGrades = $selectedClassId
-            ? Grade::where('school_class_id', $selectedClassId)->pluck('name')->all()
-            : [];
+        $selectedClassGradeRecords = $selectedClassId
+            ? Grade::where('school_class_id', $selectedClassId)->get()->keyBy('name')
+            : collect();
+        $selectedClassGrades = $selectedClassGradeRecords->keys()->all();
         $selectedClassShortCodeIds = $selectedClassId
             ? ExamShortCodeAssignment::where('school_class_id', $selectedClassId)->pluck('exam_short_code_id')->all()
             : [];
 
         return view('school.exams.settings', compact(
             'exams', 'subjects', 'shortCodes', 'classes', 'grades', 'selectedClassId', 'selectedClassGrades',
-            'shortCodeAssignments', 'selectedClassShortCodeIds'
+            'selectedClassGradeRecords', 'shortCodeAssignments', 'selectedClassShortCodeIds'
         ));
     }
 }

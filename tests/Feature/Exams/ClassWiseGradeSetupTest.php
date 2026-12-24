@@ -56,6 +56,49 @@ class ClassWiseGradeSetupTest extends TestCase
         $this->assertDatabaseMissing('grades', ['school_class_id' => $class->id, 'name' => 'B']);
     }
 
+    public function test_edited_grade_range_is_saved_instead_of_the_standard_band(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+
+        $this->actingAs($admin)->post(route('school.grades.class-setup'), [
+            'school_class_id' => $class->id,
+            'grades' => ['A+', 'A'],
+            'min_percent' => ['A+' => 85, 'A' => 75],
+            'max_percent' => ['A+' => 100, 'A' => 84],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('grades', ['school_class_id' => $class->id, 'name' => 'A+', 'min_percent' => 85, 'max_percent' => 100, 'grade_point' => 5]);
+        $this->assertDatabaseHas('grades', ['school_class_id' => $class->id, 'name' => 'A', 'min_percent' => 75, 'max_percent' => 84, 'grade_point' => 4]);
+    }
+
+    public function test_grade_range_with_max_below_min_is_rejected(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+
+        $this->actingAs($admin)->post(route('school.grades.class-setup'), [
+            'school_class_id' => $class->id,
+            'grades' => ['A+'],
+            'min_percent' => ['A+' => 90],
+            'max_percent' => ['A+' => 80],
+        ])->assertSessionHasErrors('max_percent.A+');
+
+        $this->assertDatabaseMissing('grades', ['school_class_id' => $class->id, 'name' => 'A+']);
+    }
+
+    public function test_saved_custom_range_is_shown_when_reopening_the_class(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $class = SchoolClass::create(['school_id' => $admin->school_id, 'name' => 'Nine']);
+        Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A+', 'min_percent' => 85, 'max_percent' => 100, 'grade_point' => 5]);
+
+        $this->actingAs($admin)
+            ->get(route('school.exams.settings', ['tab' => 'grade', 'school_class_id' => $class->id]))
+            ->assertOk()
+            ->assertSee('name="min_percent[A+]" value="85"', false);
+    }
+
     public function test_unchecking_a_previously_selected_grade_removes_it_for_that_class(): void
     {
         $admin = $this->makeSchoolAdmin();
