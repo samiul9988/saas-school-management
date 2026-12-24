@@ -205,10 +205,15 @@
                             <th class="py-3 px-4">Name</th>
                             <th class="py-3 px-4">Roll</th>
                             <th class="py-3 px-4">Grade</th>
-                            <th class="py-3 px-4">Position</th>
+                            @if ($mode !== 'update')
+                                <th class="py-3 px-4">Position</th>
+                            @endif
                             @foreach ($components as $component)
                                 <th class="py-3 px-4">{{ $component->shortCode?->name }}</th>
                             @endforeach
+                            @if ($mode === 'update')
+                                <th class="py-3 px-4">Total</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -219,24 +224,49 @@
                                 <td class="py-2 px-4">{{ $student->roll }}</td>
                                 @php $result = $results->get($student->id); @endphp
                                 <td class="py-2 px-4">{{ $result['grade']?->name ?? '-' }}</td>
-                                <td class="py-2 px-4">{{ $result['position'] ?? '-' }}</td>
+                                @if ($mode !== 'update')
+                                    <td class="py-2 px-4">{{ $result['position'] ?? '-' }}</td>
+                                @endif
+                                @php $rowTotal = 0; @endphp
                                 @foreach ($components as $component)
                                     @php
                                         $existing = optional($marks->get($student->id))->components?->firstWhere('subject_component_id', $component->id);
+                                        $componentValue = old('marks.'.$student->id.'.'.$component->id, $existing?->marks_obtained ?? 0);
+                                        $rowTotal += (float) $componentValue;
                                     @endphp
                                     <td class="py-2 px-4">
                                         <input type="number" step="0.01" min="0" max="{{ $component->total }}"
                                                name="marks[{{ $student->id }}][{{ $component->id }}]"
-                                               value="{{ old('marks.'.$student->id.'.'.$component->id, $existing?->marks_obtained ?? 0) }}"
+                                               value="{{ $componentValue }}"
+                                               data-mark-component
                                                class="w-20 border-gray-300 rounded-md shadow-sm text-sm">
                                     </td>
                                 @endforeach
+                                @if ($mode === 'update')
+                                    <td class="py-2 px-4 font-semibold" data-mark-total>{{ rtrim(rtrim(number_format($rowTotal, 2), '0'), '.') }}</td>
+                                @endif
                             </tr>
                         @empty
                             <tr><td colspan="{{ 5 + $components->count() }}" class="py-6 text-center text-gray-400">No students found for this selection.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
+
+                @if ($mode === 'update')
+                    <script>
+                        document.addEventListener('input', function (event) {
+                            if (! event.target.matches('[data-mark-component]')) {
+                                return;
+                            }
+
+                            const row = event.target.closest('tr');
+                            const total = Array.from(row.querySelectorAll('[data-mark-component]'))
+                                .reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
+
+                            row.querySelector('[data-mark-total]').textContent = parseFloat(total.toFixed(2));
+                        });
+                    </script>
+                @endif
 
                 @if ($students->isNotEmpty())
                     <div class="p-4 flex justify-end">

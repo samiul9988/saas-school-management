@@ -7,6 +7,7 @@ use App\Models\ExamShortCode;
 use App\Models\ExamSubject;
 use App\Models\Grade;
 use App\Models\Mark;
+use App\Models\MarkComponent;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -117,27 +118,41 @@ class MarkInputUpdateSplitTest extends TestCase
         $updateAfter->assertOk()->assertJsonFragment(['id' => $subject->id]);
     }
 
-    public function test_mark_update_page_shows_grade_and_position_columns_after_roll(): void
+    public function test_mark_update_page_shows_a_component_total_column_instead_of_position(): void
     {
         $admin = $this->makeSchoolAdmin();
-        ['class' => $class, 'section' => $section, 'subject' => $subject, 'exam' => $exam, 'examSubject' => $examSubject, 'student' => $topStudent] = $this->setUpExamSubject($admin);
+        ['class' => $class, 'section' => $section, 'subject' => $subject, 'exam' => $exam, 'examSubject' => $examSubject, 'student' => $student] = $this->setUpExamSubject($admin);
 
         Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'A+', 'min_percent' => 80, 'max_percent' => 100, 'grade_point' => 5]);
-        Grade::create(['school_id' => $admin->school_id, 'school_class_id' => $class->id, 'name' => 'F', 'min_percent' => 0, 'max_percent' => 32, 'grade_point' => 0]);
 
-        $lowStudent = Student::create(['school_id' => $admin->school_id, 'section_id' => $section->id, 'school_class_id' => $class->id, 'name' => 'Student Two', 'roll' => '2', 'status' => 'active']);
+        $writtenComponent = SubjectComponent::where('subject_id', $subject->id)->firstOrFail();
+        $mcqShortCode = ExamShortCode::create(['school_id' => $admin->school_id, 'name' => 'MCQ', 'serial' => 2]);
+        $mcqComponent = SubjectComponent::create(['school_id' => $admin->school_id, 'subject_id' => $subject->id, 'exam_short_code_id' => $mcqShortCode->id, 'total' => 50, 'pass_mark' => 0, 'acceptance' => 1, 'serial' => 2]);
 
-        Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $topStudent->id, 'marks_obtained' => 90]);
-        Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $lowStudent->id, 'marks_obtained' => 10]);
+        $mark = Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $student->id, 'marks_obtained' => 87.5]);
+        MarkComponent::create(['school_id' => $admin->school_id, 'mark_id' => $mark->id, 'subject_component_id' => $writtenComponent->id, 'marks_obtained' => 49]);
+        MarkComponent::create(['school_id' => $admin->school_id, 'mark_id' => $mark->id, 'subject_component_id' => $mcqComponent->id, 'marks_obtained' => 38.5]);
 
         $query = ['section_id' => $section->id, 'exam_id' => $exam->id, 'subject_id' => $subject->id];
 
-        $response = $this->actingAs($admin)->get(route('school.mark-update.index', $query));
+        $this->actingAs($admin)->get(route('school.mark-update.index', $query))
+            ->assertOk()
+            ->assertSeeInOrder(['Roll', 'Grade', 'WR', 'MCQ', 'Total'])
+            ->assertDontSee('>Position<', false)
+            ->assertSee('data-mark-total>87.5<', false);
+    }
 
-        $response->assertOk()
-            ->assertSeeInOrder(['Roll', 'Grade', 'Position'])
-            ->assertSee('>A+<', false)
-            ->assertSee('>1<', false);
+    public function test_mark_input_page_still_shows_the_position_column(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        ['section' => $section, 'subject' => $subject, 'exam' => $exam] = $this->setUpExamSubject($admin);
+
+        $query = ['section_id' => $section->id, 'exam_id' => $exam->id, 'subject_id' => $subject->id];
+
+        $this->actingAs($admin)->get(route('school.mark-input.index', $query))
+            ->assertOk()
+            ->assertSee('>Position<', false)
+            ->assertDontSee('data-mark-total', false);
     }
 
     public function test_subject_dropdown_only_offers_subjects_assigned_to_the_selected_group_in_serial_order(): void
