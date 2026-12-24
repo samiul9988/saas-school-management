@@ -235,7 +235,9 @@
                             <table class="w-full text-sm text-left">
                                 <thead class="bg-blue-100">
                                     <tr class="text-gray-700">
-                                        <th class="py-2 px-3 w-10"></th>
+                                        <th class="py-2 px-3 w-10">
+                                            <input type="checkbox" id="grades-select-all" onchange="document.querySelectorAll('.grade-checkbox').forEach(cb => cb.checked = this.checked)" @disabled(! $selectedClassId)>
+                                        </th>
                                         <th class="py-2 px-3">Grade</th>
                                         <th class="py-2 px-3">Grade Range</th>
                                     </tr>
@@ -244,7 +246,7 @@
                                     @foreach (\App\Models\Grade::STANDARD_GRADES as $name => $band)
                                         <tr class="border-t">
                                             <td class="py-2 px-3">
-                                                <input type="checkbox" name="grades[]" value="{{ $name }}" @checked(in_array($name, $selectedClassGrades, true)) @disabled(! $selectedClassId)>
+                                                <input type="checkbox" class="grade-checkbox" name="grades[]" value="{{ $name }}" @checked(in_array($name, $selectedClassGrades, true)) @disabled(! $selectedClassId)>
                                             </td>
                                             <td class="py-2 px-3">{{ $name }}</td>
                                             <td class="py-2 px-3">{{ rtrim(rtrim(number_format($band['min'], 2), '0'), '.') }}-{{ rtrim(rtrim(number_format($band['max'], 2), '0'), '.') }}</td>
