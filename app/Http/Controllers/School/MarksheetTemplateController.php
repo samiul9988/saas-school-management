@@ -29,13 +29,20 @@ class MarksheetTemplateController extends Controller
         abort_unless(array_key_exists($number, self::TEMPLATES), 404);
 
         $school = Auth::user()->school;
-        $grades = Grade::orderByDesc('min_percent')->get();
+        // A preview shows one grading scale, the way a real mark sheet does -
+        // the school-wide scale if there is one, otherwise the first class's.
+        $grades = Grade::whereNull('school_class_id')->orderByDesc('min_percent')->get();
+
+        if ($grades->isEmpty()) {
+            $firstGradedClassId = Grade::whereNotNull('school_class_id')->min('school_class_id');
+            $grades = Grade::where('school_class_id', $firstGradedClassId)->orderByDesc('min_percent')->get();
+        }
 
         $subjectRows = [
-            ['name' => "Bangla 1st Paper", 'full' => 100, 'highest' => 95, 'components' => [], 'total' => 85, 'letterGrade' => 'A+', 'gradePoint' => '5.0'],
-            ['name' => "Bangla 2nd Paper", 'full' => 100, 'highest' => 92, 'components' => [], 'total' => 80, 'letterGrade' => 'A+', 'gradePoint' => '5.0'],
-            ['name' => "English 1st Paper", 'full' => 100, 'highest' => 90, 'components' => [], 'total' => 76, 'letterGrade' => 'A', 'gradePoint' => '4.0'],
-            ['name' => "Mathematics", 'full' => 100, 'highest' => 98, 'components' => [], 'total' => 88, 'letterGrade' => 'A+', 'gradePoint' => '5.0'],
+            ['name' => 'Bangla 1st Paper', 'full' => 100, 'highest' => 95, 'components' => [], 'total' => 85, 'letterGrade' => 'A+', 'gradePoint' => '5.0'],
+            ['name' => 'Bangla 2nd Paper', 'full' => 100, 'highest' => 92, 'components' => [], 'total' => 80, 'letterGrade' => 'A+', 'gradePoint' => '5.0'],
+            ['name' => 'English 1st Paper', 'full' => 100, 'highest' => 90, 'components' => [], 'total' => 76, 'letterGrade' => 'A', 'gradePoint' => '4.0'],
+            ['name' => 'Mathematics', 'full' => 100, 'highest' => 98, 'components' => [], 'total' => 88, 'letterGrade' => 'A+', 'gradePoint' => '5.0'],
         ];
 
         if (in_array($number, [2])) {
