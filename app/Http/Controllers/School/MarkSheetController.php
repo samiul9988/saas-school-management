@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\MarksheetTemplateConfig;
@@ -13,6 +14,7 @@ use App\Support\ResultCalculator;
 use App\Support\ResultProcessGate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -51,13 +53,15 @@ class MarkSheetController extends Controller
             return redirect()->route('school.mark-sheets.general-exam')->with('error', $blockReason);
         }
 
+        $section->loadMissing('shift');
         $results = ResultCalculator::forExam($exam, $section->school_class_id, $students);
 
         $templateConfig = MarksheetTemplateConfig::where('school_class_id', $section->school_class_id)->first();
         $templateNumber = $templateConfig->template_number ?? 1;
+        $header = $templateConfig?->marksheet_header ?: 'ACADEMIC TRANSCRIPT';
         $grades = Grade::scaleFor($section->school_class_id);
 
-        $examSubjects = $exam->examSubjects()->where('school_class_id', $section->school_class_id)->with('subject', 'marks.components.subjectComponent.shortCode')->get();
+        $examSubjects = $exam->examSubjects()->where('school_class_id', $section->school_class_id)->with('subject', 'marks.components.subjectComponent.shortCode')->get()->keyBy('id');
 
         $highestBySubject = $examSubjects->mapWithKeys(function ($examSubject) {
             $highest = $examSubject->marks->where('is_absent', false)->max('marks_obtained');
@@ -65,43 +69,27 @@ class MarkSheetController extends Controller
             return [$examSubject->id => $highest ?? 0];
         });
 
+        $componentColumns = $this->componentColumns($examSubjects);
+
         $resultBatch = ResultBatch::where('type', ResultBatch::TYPE_EXAM)->where('exam_id', $exam->id)->first();
-        $processedResults = $resultBatch
-            ? $resultBatch->results()->whereIn('student_id', $students->pluck('id'))->get()->keyBy('student_id')
+        $classResults = $resultBatch
+            ? $resultBatch->results()->where('school_class_id', $section->school_class_id)->with('section')->get()
             : collect();
+        $processedResults = $classResults->keyBy('student_id');
+        $classPositions = $this->rank($classResults);
+        $shiftPositions = $this->rank($classResults->filter(fn ($row) => $row->section?->shift_id === $section->shift_id));
+        $attendance = $this->attendanceFor($exam, $students);
 
-        $pages = $students->map(function ($student) use ($results, $exam, $section, $examSubjects, $highestBySubject, $templateNumber, $grades, $processedResults) {
+        $pages = $students->map(function ($student) use ($results, $exam, $section, $examSubjects, $highestBySubject, $templateNumber, $header, $grades, $processedResults, $classPositions, $shiftPositions, $componentColumns, $attendance) {
             $result = $results[$student->id] ?? null;
-
-            $subjectRows = $examSubjects->map(function ($examSubject) use ($student, $highestBySubject, $section) {
-                $mark = $examSubject->marks->firstWhere('student_id', $student->id);
-                $isAbsent = ! $mark || $mark->is_absent;
-                $obtained = $isAbsent ? 0 : (float) $mark->marks_obtained;
-                $percent = $examSubject->full_marks > 0 ? ($obtained / $examSubject->full_marks) * 100 : 0;
-                $grade = Grade::forPercent($percent, $section->school_class_id);
-
-                $components = $mark?->components->map(fn ($component) => [
-                    'label' => $component->subjectComponent?->shortCode?->name ?? '-',
-                    'value' => $isAbsent ? '-' : $component->marks_obtained,
-                ])->all() ?? [];
-
-                return [
-                    'name' => $examSubject->subject?->name,
-                    'full' => $examSubject->full_marks,
-                    'highest' => $highestBySubject[$examSubject->id] ?? 0,
-                    'components' => $components,
-                    'total' => $isAbsent ? 'Absent' : $obtained,
-                    'letterGrade' => $grade?->name ?? 'F',
-                    'gradePoint' => $grade ? rtrim(rtrim(number_format($grade->grade_point, 2), '0'), '.') : '0',
-                ];
-            })->values()->all();
-
+            $subjectRows = $this->subjectRows($result, $examSubjects, $highestBySubject, $componentColumns);
             $processed = $processedResults->get($student->id);
 
             $qr = base64_encode(QrCode::format('png')->size(100)->margin(0)->generate("Student:{$student->id}|Roll:{$student->roll}|{$student->name}"));
 
             return [
                 'variant' => $templateNumber,
+                'header' => $header,
                 'school' => Auth::user()->school,
                 'student' => [
                     'name' => $student->name,
@@ -111,6 +99,7 @@ class MarkSheetController extends Controller
                     'roll' => $student->roll,
                     'class' => $section->schoolClass?->name,
                     'section' => $section->name,
+                    'class_label' => collect([$section->schoolClass?->name, $section->shift?->name, $section->name])->filter()->implode('-'),
                     'group_name' => $student->group_name,
                     'contact' => $student->guardian_phone,
                     'dob' => $student->date_of_birth?->format('d-M-Y'),
@@ -120,23 +109,26 @@ class MarkSheetController extends Controller
                 ],
                 'examName' => $exam->name,
                 'yearSession' => $exam->academicYear?->name ?? now()->year,
+                'componentColumns' => $componentColumns,
                 'subjectRows' => $subjectRows,
                 'totals' => [
-                    'full' => $result['total_full'] ?? 0,
-                    'obtained' => $result['total_obtained'] ?? 0,
+                    'full' => self::number($result['total_full'] ?? 0),
+                    'obtained' => self::number($result['total_obtained'] ?? 0),
                     'gpa' => $result['gpa'] ?? 0,
+                    'gpaWithoutFourth' => $result['gpa_without_fourth'] ?? 0,
                     'letterGrade' => $result['grade']?->name ?? 'F',
                     'resultStatus' => ($result['is_passed'] ?? false) ? 'Passed' : 'Failed',
                 ],
                 'meta' => [
-                    'failedSubjects' => collect($subjectRows)->filter(fn ($row) => $row['letterGrade'] === 'F')->count(),
-                    'classPosition' => $processed?->position,
-                    'shiftPosition' => $processed?->position,
+                    'failedSubjects' => $result['failed_subjects_count'] ?? 0,
+                    'classPosition' => $classPositions->get($student->id),
+                    'shiftPosition' => $shiftPositions->get($student->id),
                     'sectionPosition' => $processed?->position,
-                    'workingDays' => null,
-                    'totalPresent' => null,
-                    'totalAbsent' => null,
-                    'totalStudents' => $processedResults->count() ?: null,
+                    'workingDays' => $attendance['workingDays'],
+                    'totalPresent' => $attendance['present']->get($student->id, $attendance['workingDays'] === null ? null : 0),
+                    'totalAbsent' => $attendance['absent']->get($student->id, $attendance['workingDays'] === null ? null : 0),
+                    'totalStudents' => $processedResults->where('section_id', $section->id)->count() ?: null,
+                    'remarks' => $processed?->remarks,
                 ],
                 'grades' => $grades,
                 'qrDataUri' => 'data:image/png;base64,'.$qr,
@@ -216,5 +208,149 @@ class MarkSheetController extends Controller
         $pdf = Pdf::loadView('school.mark-sheets.pdf.grand-final', compact('school', 'section', 'resultBatch', 'sheets'));
 
         return $pdf->download("grand-final-marksheet-{$resultBatch->name}-{$section->name}.pdf");
+    }
+
+    /**
+     * One row per paper the student is graded on, with merged papers placed
+     * next to each other; the first paper of a unit carries the unit's shared
+     * letter grade and grade point, spanning the unit's rows.
+     *
+     * @param  array<int, string>  $componentColumns
+     * @return array<int, array<string, mixed>>
+     */
+    private function subjectRows(?array $result, Collection $examSubjects, Collection $highestBySubject, array $componentColumns): array
+    {
+        if (! $result) {
+            return [];
+        }
+
+        $subjectsByExamSubject = collect($result['subjects'])->keyBy(fn ($subject) => $subject['exam_subject']->id);
+        $rows = [];
+
+        foreach ($result['units'] as $unit) {
+            foreach ($unit['papers'] as $index => $examSubjectId) {
+                $subject = $subjectsByExamSubject->get($examSubjectId);
+                $examSubject = $examSubjects->get($examSubjectId) ?? $subject['exam_subject'];
+
+                $componentValues = [];
+                foreach ($examSubject->marks->firstWhere('student_id', $result['student']->id)?->components ?? [] as $component) {
+                    $label = $component->subjectComponent?->shortCode?->name;
+                    if ($label !== null) {
+                        $componentValues[$label] = $subject['is_absent'] ? '-' : self::number($component->marks_obtained);
+                    }
+                }
+
+                $total = $subject['is_absent'] ? 'Absent' : self::number($subject['obtained']);
+                $hasComponents = $componentValues !== [];
+
+                $rows[] = [
+                    'name' => $examSubject->subject?->name.($unit['is_fourth'] ? '(4th)' : ''),
+                    'full' => self::number($examSubject->full_marks),
+                    'highest' => self::number($highestBySubject[$examSubjectId] ?? 0),
+                    'components' => collect($componentValues)->map(fn ($value, $label) => ['label' => $label, 'value' => $value])->values()->all(),
+                    'columnValues' => collect($componentColumns)->map(fn ($column) => $column === 'TOTAL'
+                        ? ($hasComponents ? '-' : $total)
+                        : ($componentValues[$column] ?? '-'))->all(),
+                    'total' => $total,
+                    'letterGrade' => $unit['grade']?->name ?? 'F',
+                    'gradePoint' => number_format($unit['grade_point'], 1),
+                    'gradeRowspan' => $index === 0 ? count($unit['papers']) : 0,
+                    'isFourth' => $unit['is_fourth'],
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The "Obtaining Marks" sub-columns: the class's short codes (CQ, MCQ,
+     * Pra., ...) in serial order, a TOTAL column for subjects entered without
+     * a breakdown, then blank columns to keep the printed width consistent.
+     *
+     * @return array<int, string>
+     */
+    private function componentColumns(Collection $examSubjects): array
+    {
+        $columns = $examSubjects
+            ->flatMap(fn ($examSubject) => $examSubject->marks->flatMap->components)
+            ->map(fn ($component) => $component->subjectComponent?->shortCode)
+            ->filter()
+            ->unique('id')
+            ->sortBy('serial')
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        $columns[] = 'TOTAL';
+
+        while (count($columns) < 7) {
+            $columns[] = '';
+        }
+
+        return $columns;
+    }
+
+    /**
+     * Competition-style positions (ties share a position) by GPA, then
+     * percentage, among processed results; failed students get none.
+     *
+     * @return Collection<int, int>
+     */
+    private function rank(Collection $processedResults): Collection
+    {
+        $positions = collect();
+        $position = 0;
+        $seen = 0;
+        $lastKey = null;
+
+        $ranked = $processedResults->where('is_passed', true)->sortBy([
+            fn ($a, $b) => (float) $b->gpa <=> (float) $a->gpa,
+            fn ($a, $b) => (float) $b->percentage <=> (float) $a->percentage,
+        ]);
+
+        foreach ($ranked as $row) {
+            $seen++;
+            $key = (float) $row->gpa.'|'.(float) $row->percentage;
+
+            if ($key !== $lastKey) {
+                $position = $seen;
+                $lastKey = $key;
+            }
+
+            $positions->put($row->student_id, $position);
+        }
+
+        return $positions;
+    }
+
+    /**
+     * Attendance during the exam's date range: the number of days attendance
+     * was taken for these students, and each student's present/absent count.
+     *
+     * @return array{workingDays: ?int, present: Collection<int, int>, absent: Collection<int, int>}
+     */
+    private function attendanceFor(Exam $exam, Collection $students): array
+    {
+        if (! $exam->starts_on || ! $exam->ends_on) {
+            return ['workingDays' => null, 'present' => collect(), 'absent' => collect()];
+        }
+
+        $records = Attendance::whereIn('student_id', $students->pluck('id'))
+            ->whereBetween('date', [$exam->starts_on, $exam->ends_on])
+            ->get(['student_id', 'date', 'status']);
+
+        return [
+            'workingDays' => $records->pluck('date')->map(fn ($date) => (string) $date)->unique()->count(),
+            'present' => $records->where('status', 'present')->countBy('student_id'),
+            'absent' => $records->where('status', '!=', 'present')->countBy('student_id'),
+        ];
+    }
+
+    private static function number(mixed $value): string
+    {
+        $value = (float) $value;
+
+        return floor($value) == $value ? (string) (int) $value : rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
     }
 }

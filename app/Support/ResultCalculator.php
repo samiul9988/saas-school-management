@@ -4,9 +4,11 @@ namespace App\Support;
 
 use App\Models\Exam;
 use App\Models\ExamSubject;
+use App\Models\FourthSubjectAssignment;
 use App\Models\Grade;
 use App\Models\Mark;
 use App\Models\Student;
+use App\Models\SubjectAssignment;
 use Illuminate\Support\Collection;
 
 class ResultCalculator
@@ -20,45 +22,90 @@ class ResultCalculator
     /**
      * Compute subject-level and aggregate exam results for a set of students in one class.
      * Returns a keyed collection (student_id => result array).
+     *
+     * Each student is graded only on the subjects configured for their group
+     * in Subject Configuration (plus the class's group-less subjects), in the
+     * configured serial order. A "Choosable" subject counts only when it is
+     * the student's assigned 4th subject. Papers sharing a merge id (e.g.
+     * Bangla 1st + 2nd) are graded as one subject on their combined marks,
+     * and fail together if either paper fails. An optional 4th subject never
+     * fails the result: it adds its grade point above 2 to the GPA instead.
+     *
+     * A class with no Subject Configuration falls back to grading every exam
+     * subject of the class as a separate, compulsory subject.
      */
     public static function forExam(Exam $exam, int $schoolClassId, Collection $students): Collection
     {
         $examSubjects = $exam->examSubjects()
             ->where('school_class_id', $schoolClassId)
-            ->with(['marks.components', 'subject.components'])
+            ->with(['subject', 'marks.components', 'subject.components'])
             ->get();
 
-        return $students->mapWithKeys(function (Student $student) use ($examSubjects, $schoolClassId) {
+        $assignments = SubjectAssignment::where('school_class_id', $schoolClassId)->orderBy('serial')->get();
+        $fourthSubjects = FourthSubjectAssignment::where('school_class_id', $schoolClassId)
+            ->whereIn('student_id', $students->pluck('id'))
+            ->get()
+            ->groupBy('student_id');
+        $gradeScale = Grade::scaleFor($schoolClassId)->sortByDesc('grade_point')->values();
+
+        return $students->mapWithKeys(function (Student $student) use ($examSubjects, $assignments, $fourthSubjects, $gradeScale, $schoolClassId) {
+            $subjects = self::subjectsFor($student, $examSubjects, $assignments, $fourthSubjects->get($student->id, collect()));
+
             $totalFull = 0;
             $totalObtained = 0;
-            $gradePoints = [];
-            $hasFailed = $examSubjects->isEmpty();
+            $mainGradePoints = [];
+            $fourthSubjectBonus = 0;
             $failedSubjectsCount = 0;
+            $hasFailed = $subjects->isEmpty();
 
-            foreach ($examSubjects as $examSubject) {
-                $mark = $examSubject->marks->firstWhere('student_id', $student->id);
-                $isAbsent = ! $mark || $mark->is_absent;
-                $obtained = $isAbsent ? 0 : (float) $mark->marks_obtained;
+            foreach ($subjects as $subject) {
+                $totalFull += (float) $subject['exam_subject']->full_marks;
+                $totalObtained += $subject['obtained'];
+            }
 
-                $totalFull += (float) $examSubject->full_marks;
-                $totalObtained += $obtained;
+            $units = $subjects->groupBy('unit_key')->map(function (Collection $papers) use ($schoolClassId) {
+                $passed = $papers->every(fn ($paper) => $paper['passed']);
+                $full = $papers->sum(fn ($paper) => (float) $paper['exam_subject']->full_marks);
+                $obtained = $papers->sum('obtained');
+                $percent = $full > 0 ? ($obtained / $full) * 100 : 0;
+                $grade = $passed ? Grade::forPercent($percent, $schoolClassId) : self::failingGrade($schoolClassId);
 
-                $subjectPassed = self::subjectPassed($examSubject, $mark, $examSubject->subject?->components ?? collect());
+                return [
+                    'papers' => $papers->pluck('exam_subject.id')->all(),
+                    'is_fourth' => $papers->first()['is_fourth'],
+                    'is_counted' => $papers->first()['is_counted'],
+                    'passed' => $passed,
+                    'grade' => $grade,
+                    'grade_point' => $passed ? (float) ($grade?->grade_point ?? 0) : 0.0,
+                ];
+            })->values();
 
-                if (! $subjectPassed) {
+            foreach ($units as $unit) {
+                if (! $unit['is_counted']) {
+                    continue;
+                }
+
+                if ($unit['is_fourth']) {
+                    $fourthSubjectBonus = max(0, $unit['grade_point'] - 2);
+
+                    continue;
+                }
+
+                $mainGradePoints[] = $unit['grade_point'];
+
+                if (! $unit['passed']) {
                     $hasFailed = true;
                     $failedSubjectsCount++;
                 }
-
-                $subjectPercent = $examSubject->full_marks > 0 ? ($obtained / $examSubject->full_marks) * 100 : 0;
-                $gradePoints[] = $subjectPassed ? (float) (Grade::forPercent($subjectPercent, $schoolClassId)?->grade_point ?? 0) : 0;
             }
 
+            $mainCount = max(count($mainGradePoints), 1);
+            $gpaWithoutFourth = $hasFailed ? 0 : round(array_sum($mainGradePoints) / $mainCount, 2);
+            $gpa = $hasFailed ? 0 : round(min(5, (array_sum($mainGradePoints) + $fourthSubjectBonus) / $mainCount), 2);
             $percentage = $totalFull > 0 ? round(($totalObtained / $totalFull) * 100, 2) : 0;
-            $gpa = $hasFailed ? 0 : round(array_sum($gradePoints) / max(count($gradePoints), 1), 2);
             $grade = $hasFailed
                 ? self::failingGrade($schoolClassId)
-                : Grade::forPercent($percentage, $schoolClassId);
+                : ($gradeScale->first(fn ($candidate) => (float) $candidate->grade_point <= $gpa) ?? Grade::forPercent($percentage, $schoolClassId));
 
             return [$student->id => [
                 'student' => $student,
@@ -66,10 +113,64 @@ class ResultCalculator
                 'total_full' => $totalFull,
                 'percentage' => $percentage,
                 'gpa' => $gpa,
+                'gpa_without_fourth' => $gpaWithoutFourth,
                 'grade' => $grade,
                 'is_passed' => ! $hasFailed,
                 'failed_subjects_count' => $failedSubjectsCount,
+                'subjects' => $subjects->values()->all(),
+                'units' => $units->all(),
             ]];
+        });
+    }
+
+    /**
+     * The exam subjects one student is graded on, in display order, each with
+     * its mark, pass state and the "unit" it is graded in (merged papers share
+     * a unit key).
+     *
+     * @return Collection<int, array{exam_subject: ExamSubject, mark: ?Mark, is_absent: bool, obtained: float, passed: bool, is_fourth: bool, is_counted: bool, unit_key: string}>
+     */
+    private static function subjectsFor(Student $student, Collection $examSubjects, Collection $assignments, Collection $fourthSubjects): Collection
+    {
+        $examSubjectsBySubject = $examSubjects->keyBy('subject_id');
+        $optionalSubjectIds = $fourthSubjects->where('subject_type', 'Optional')->pluck('subject_id')->all();
+        $chosenSubjectIds = $fourthSubjects->pluck('subject_id')->all();
+
+        $studentAssignments = $assignments
+            ->filter(fn ($assignment) => blank($assignment->group_name) || $assignment->group_name === $student->group_name)
+            ->filter(fn ($assignment) => $assignment->subject_type !== 'Choosable' || in_array($assignment->subject_id, $chosenSubjectIds))
+            ->filter(fn ($assignment) => $examSubjectsBySubject->has($assignment->subject_id))
+            ->unique('subject_id');
+
+        $plan = $studentAssignments->isNotEmpty()
+            ? $studentAssignments->map(fn ($assignment) => [
+                'exam_subject' => $examSubjectsBySubject->get($assignment->subject_id),
+                'merge_id' => (int) $assignment->merge_id,
+                'is_fourth' => in_array($assignment->subject_id, $optionalSubjectIds),
+                'is_counted' => $assignment->subject_type !== 'Uncountable',
+            ])
+            : $examSubjects->map(fn ($examSubject) => [
+                'exam_subject' => $examSubject,
+                'merge_id' => 0,
+                'is_fourth' => false,
+                'is_counted' => true,
+            ]);
+
+        return $plan->values()->map(function (array $entry) use ($student) {
+            $examSubject = $entry['exam_subject'];
+            $mark = $examSubject->marks->firstWhere('student_id', $student->id);
+            $isAbsent = ! $mark || $mark->is_absent;
+
+            return [
+                'exam_subject' => $examSubject,
+                'mark' => $mark,
+                'is_absent' => $isAbsent,
+                'obtained' => $isAbsent ? 0.0 : (float) $mark->marks_obtained,
+                'passed' => self::subjectPassed($examSubject, $mark, $examSubject->subject?->components ?? collect()),
+                'is_fourth' => $entry['is_fourth'],
+                'is_counted' => $entry['is_counted'],
+                'unit_key' => $entry['merge_id'] > 0 && ! $entry['is_fourth'] ? 'merge-'.$entry['merge_id'] : 'subject-'.$examSubject->id,
+            ];
         });
     }
 

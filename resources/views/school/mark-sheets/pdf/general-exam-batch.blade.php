@@ -8,7 +8,7 @@
 <body>
     @foreach ($pages as $page)
         <div class="page-wrap">
-            @include('school.mark-sheets.pdf._academic-transcript-sheet', $page)
+            @include($page['variant'] == 1 ? 'school.mark-sheets.pdf._transcript-template-1' : 'school.mark-sheets.pdf._academic-transcript-sheet', $page)
         </div>
     @endforeach
 </body>

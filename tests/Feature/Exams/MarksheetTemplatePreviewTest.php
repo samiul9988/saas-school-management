@@ -87,4 +87,18 @@ class MarksheetTemplatePreviewTest extends TestCase
         $this->assertSame(1, substr_count($html, '80-100'));
         $this->assertSame(1, substr_count($html, '0-32'));
     }
+
+    public function test_template_one_preview_uses_the_academic_transcript_layout(): void
+    {
+        $admin = $this->makeSchoolAdmin();
+        $this->giveClassStandardScale($admin, 'Nine');
+
+        $this->actingAs($admin)
+            ->get(route('school.exam-configuration.marksheet-template.preview', 1))
+            ->assertOk()
+            ->assertSee('Obtained Marks &amp; GPA', false)
+            ->assertSee('Moral &amp; Behavior Evaluation', false)
+            ->assertSee('GPA (Without 4th)')
+            ->assertSee('00-32');
+    }
 }

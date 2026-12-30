@@ -5,6 +5,6 @@
     @include('school.mark-sheets.pdf._academic-transcript-style')
 </head>
 <body>
-    @include('school.mark-sheets.pdf._academic-transcript-sheet')
+    @include($variant == 1 ? 'school.mark-sheets.pdf._transcript-template-1' : 'school.mark-sheets.pdf._academic-transcript-sheet')
 </body>
 </html>
