@@ -109,7 +109,9 @@ class MarkSheetController extends Controller
                     'group_name' => $student->group_name,
                     'contact' => $student->guardian_phone,
                     'dob' => $student->date_of_birth?->format('d-M-Y'),
-                    'photo' => null,
+                    'photo' => $student->photo && is_file(public_path('storage/'.$student->photo))
+                        ? public_path('storage/'.$student->photo)
+                        : null,
                 ],
                 'examName' => $exam->name,
                 'yearSession' => $exam->academicYear?->name ?? now()->year,
