@@ -10,6 +10,7 @@ use App\Models\ResultBatch;
 use App\Models\Section;
 use App\Models\Student;
 use App\Support\ResultCalculator;
+use App\Support\ResultProcessGate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -45,6 +46,10 @@ class MarkSheetController extends Controller
             ->when($request->filled('to_roll') && (int) $request->to_roll > 0, fn ($q) => $q->where('roll', '<=', $request->to_roll))
             ->orderByRoll()
             ->get();
+
+        if ($blockReason = ResultProcessGate::blockReason($exam, $students)) {
+            return redirect()->route('school.mark-sheets.general-exam')->with('error', $blockReason);
+        }
 
         $results = ResultCalculator::forExam($exam, $section->school_class_id, $students);
 

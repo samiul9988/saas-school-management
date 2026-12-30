@@ -3,6 +3,10 @@
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Tabulation Sheet') }}</h2>
     </x-slot>
 
+    @if (session('error'))
+        <div class="mb-4 bg-red-100 text-red-800 px-4 py-2 rounded">{{ session('error') }}</div>
+    @endif
+
     <div class="bg-white shadow-sm rounded-lg">
         <div class="px-6 py-4 border-b font-semibold">Tabulation Sheet Download</div>
         <div class="p-6">

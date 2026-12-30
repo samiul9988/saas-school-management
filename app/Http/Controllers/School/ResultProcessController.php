@@ -91,6 +91,8 @@ class ResultProcessController extends Controller
 
         DB::transaction(function () use ($results, $resultBatch, $section, $data) {
             foreach ($results as $result) {
+                // touch() so re-processing unchanged results still records when
+                // they were last processed - mark sheets check against this.
                 ResultBatchResult::updateOrCreate(
                     ['result_batch_id' => $resultBatch->id, 'student_id' => $result['student']->id],
                     [
@@ -106,7 +108,7 @@ class ResultProcessController extends Controller
                         'is_passed' => $result['is_passed'],
                         'failed_subjects_count' => $result['failed_subjects_count'],
                     ]
-                );
+                )->touch();
             }
         });
 

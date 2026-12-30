@@ -4,6 +4,9 @@
     </x-slot>
 
     <div class="space-y-4">
+        @if (session('error'))
+            <div class="bg-red-100 text-red-800 px-4 py-2 rounded">{{ session('error') }}</div>
+        @endif
         <div class="bg-white shadow-sm rounded-lg p-6">
             <form method="GET" action="{{ route('school.mark-sheets.general-exam.download') }}" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">

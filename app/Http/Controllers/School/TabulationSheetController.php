@@ -11,6 +11,7 @@ use App\Models\Student;
 use App\Models\SubjectAssignment;
 use App\Models\SubjectComponent;
 use App\Support\ResultCalculator;
+use App\Support\ResultProcessGate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -85,6 +86,10 @@ class TabulationSheetController extends Controller
             ->values();
 
         $students = Student::where('section_id', $section->id)->where('status', 'active')->orderByRoll()->get();
+
+        if ($blockReason = ResultProcessGate::blockReason($exam, $students)) {
+            return redirect()->route('school.exams.tabulation-sheet', ['exam_id' => $exam->id])->with('error', $blockReason);
+        }
 
         $results = ResultCalculator::forExam($exam, $section->school_class_id, $students);
         $positioned = ResultCalculator::assignPositions($results)->keyBy(fn ($row) => $row['student']->id);

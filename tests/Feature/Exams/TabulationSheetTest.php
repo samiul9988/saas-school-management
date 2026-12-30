@@ -103,6 +103,8 @@ class TabulationSheetTest extends TestCase
         MarkComponent::create(['school_id' => $admin->school_id, 'mark_id' => $mark->id, 'subject_component_id' => $cqComponent->id, 'marks_obtained' => 60]);
         MarkComponent::create(['school_id' => $admin->school_id, 'mark_id' => $mark->id, 'subject_component_id' => $mcqComponent->id, 'marks_obtained' => 25]);
 
+        $this->actingAs($admin)->post(route('school.results-process.general-exam.process'), ['section_id' => $section->id, 'exam_id' => $exam->id]);
+
         $response = $this->actingAs($admin)->get(route('school.exams.tabulation-sheet.download', ['exam_id' => $exam->id, 'section_id' => $section->id]));
 
         $response->assertOk();
@@ -131,6 +133,8 @@ class TabulationSheetTest extends TestCase
 
             Mark::create(['school_id' => $admin->school_id, 'exam_subject_id' => $examSubject->id, 'student_id' => $student->id, 'marks_obtained' => 70, 'is_absent' => false]);
         }
+
+        $this->actingAs($admin)->post(route('school.results-process.general-exam.process'), ['section_id' => $section->id, 'exam_id' => $exam->id]);
 
         $response = $this->actingAs($admin)->get(route('school.exams.tabulation-sheet.download', ['exam_id' => $exam->id, 'section_id' => $section->id]));
 

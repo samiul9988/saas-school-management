@@ -70,6 +70,8 @@ class GeneralExamMarkSheetPhotoTest extends TestCase
 
     private function embeddedImageCount(User $admin, Section $section, Exam $exam): int
     {
+        $this->actingAs($admin)->post(route('school.results-process.general-exam.process'), ['section_id' => $section->id, 'exam_id' => $exam->id]);
+
         $pdf = $this->actingAs($admin)
             ->get(route('school.mark-sheets.general-exam.download', ['section_id' => $section->id, 'exam_id' => $exam->id]))
             ->assertOk()
