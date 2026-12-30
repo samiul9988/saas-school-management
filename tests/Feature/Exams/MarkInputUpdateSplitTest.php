@@ -142,7 +142,7 @@ class MarkInputUpdateSplitTest extends TestCase
             ->assertSee('data-mark-total>87.5<', false);
     }
 
-    public function test_mark_input_page_still_shows_the_position_column(): void
+    public function test_mark_input_page_shows_no_grade_position_or_total_columns(): void
     {
         $admin = $this->makeSchoolAdmin();
         ['section' => $section, 'subject' => $subject, 'exam' => $exam] = $this->setUpExamSubject($admin);
@@ -151,7 +151,9 @@ class MarkInputUpdateSplitTest extends TestCase
 
         $this->actingAs($admin)->get(route('school.mark-input.index', $query))
             ->assertOk()
-            ->assertSee('>Position<', false)
+            ->assertSeeInOrder(['>Roll<', '>WR<'], false)
+            ->assertDontSee('>Grade<', false)
+            ->assertDontSee('>Position<', false)
             ->assertDontSee('data-mark-total', false);
     }
 
