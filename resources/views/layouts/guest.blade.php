@@ -27,7 +27,7 @@
                     </span>
                     <span>
                         <span class="block font-extrabold text-lg leading-tight text-gray-900">
-                            SaaS School <span class="text-indigo-600">Management</span>
+                            Amar<span class="text-indigo-600">campus</span>
                         </span>
                         <span class="block text-[11px] tracking-widest uppercase text-gray-400">
                             Smarter School &middot; Better Future
@@ -46,7 +46,7 @@
 
             <!-- Right: visual panel -->
             <div class="hidden lg:flex lg:w-[56%] items-center justify-center overflow-hidden bg-gradient-to-b from-sky-100 to-indigo-50 p-6">
-                <img src="{{ asset('images/school-login.png') }}" alt="SaaS School Management"
+                <img src="{{ asset('images/school-login.png') }}" alt="{{ config('app.name') }}"
                      width="861" height="890"
                      class="max-w-full max-h-full w-auto h-auto rounded-2xl shadow-xl">
             </div>

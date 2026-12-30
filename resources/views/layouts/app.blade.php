@@ -194,7 +194,7 @@
 
             <footer class="app-footer d-flex justify-content-between">
                 <div>&copy; {{ now()->year }} {{ config('app.name') }}</div>
-                <div class="text-body-secondary">SaaS School Management</div>
+                <div class="text-body-secondary">{{ config('app.name') }}</div>
             </footer>
         </div>
 

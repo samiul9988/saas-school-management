@@ -150,6 +150,6 @@
         </tbody>
     </table>
 
-    <div class="footer">SaaS School Management</div>
+    <div class="footer">{{ config('app.name') }}</div>
 </body>
 </html>

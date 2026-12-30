@@ -90,7 +90,7 @@
             <div class="head-label">Class Teacher</div>
         </div>
 
-        <div class="footer-credit">SaaS School Management :: Powered by SaaS School Management</div>
+        <div class="footer-credit">Powered by {{ config('app.name') }}</div>
     </div>
 </body>
 </html>

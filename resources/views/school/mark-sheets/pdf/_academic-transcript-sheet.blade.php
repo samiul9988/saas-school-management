@@ -164,7 +164,7 @@
         </table>
 
         <div class="footer-row">
-            <div class="left">SaaS School Management</div>
+            <div class="left">{{ config('app.name') }}</div>
             <div class="right">Date of Publication of Results: {{ $publishDate }}</div>
         </div>
     </div>
